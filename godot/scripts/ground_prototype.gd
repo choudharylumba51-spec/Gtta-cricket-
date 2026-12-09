@@ -403,7 +403,7 @@ func _select_mode(next_mode: PlayMode) -> void:
     chase_target = 0
     bot_batting = next_mode == PlayMode.BOWLING
     _reset_innings()
-    var mode_name := ["BATTING", "BOWLING", "MATCH"][int(play_mode)]
+    var mode_name: String = ["BATTING", "BOWLING", "MATCH"][int(play_mode)]
     _set_message("%s MODE • 1 OVER • Tap DELIVER" % mode_name)
 
 func _bowl() -> void:
@@ -594,9 +594,9 @@ func _bot_play_shot() -> void:
     if not ball_live:
         return
     var shot_kind := randi_range(0, 3)
-    var lateral := [-2.8, 0.0, 2.8, 1.2][shot_kind]
-    var forward := [-5.8, -7.2, -4.8, -6.2][shot_kind]
-    var lift := [1.8, 2.6, 3.4, 1.2][shot_kind]
+    var lateral: float = [-2.8, 0.0, 2.8, 1.2][shot_kind]
+    var forward: float = [-5.8, -7.2, -4.8, -6.2][shot_kind]
+    var lift: float = [1.8, 2.6, 3.4, 1.2][shot_kind]
     ball.linear_velocity = Vector3(lateral, lift, forward)
     balls_faced += 1
     ball_live = false
@@ -695,8 +695,8 @@ func _submit_match_to_cloud(result: String) -> void:
     if cloud_match_submitted:
         return
     cloud_match_submitted = true
-    var mode_name := ["batting", "bowling", "match"][int(play_mode)]
-    var format_name := mode_name + "-1-over"
+    var mode_name: String = ["batting", "bowling", "match"][int(play_mode)]
+    var format_name: String = mode_name + "-1-over"
     CloudBridge.submit_match(mode_name, format_name, selected_character, score, balls_faced, wickets, result)
 
 func _on_cloud_status(message: String) -> void:
