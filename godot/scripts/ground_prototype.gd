@@ -346,6 +346,9 @@ func _bowl() -> void:
         _set_message("BALL COMING • Choose your shot!")
 
 func _play_shot(kind: String) -> void:
+    if bot_batting:
+        _set_message("YOU ARE BOWLING • BOT IS BATTING")
+        return
     if not ball_live:
         _set_message("Tap BOWL first!")
         return
@@ -430,6 +433,9 @@ func _reset_ball_position() -> void:
     ball.angular_velocity = Vector3.ZERO
 
 func _reset_innings() -> void:
+    innings_number = 1
+    first_innings_score = 0
+    chase_target = 0
     score = 0
     wickets = 0
     balls_faced = 0
@@ -577,6 +583,10 @@ func _finish_ball(result_text: String) -> void:
     shot_in_progress = false
     ball_live = false
     _refresh_score()
+    if play_mode == PlayMode.MATCH and innings_number == 2 and score >= chase_target:
+        innings_over = true
+        _set_message("MATCH WON! • TARGET %d CHASED • %d/%d" % [chase_target, score, wickets])
+        return
     if wickets >= 1 or balls_faced >= 6:
         if play_mode == PlayMode.MATCH and innings_number == 1:
             first_innings_score = score
