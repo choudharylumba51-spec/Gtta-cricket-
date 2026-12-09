@@ -217,6 +217,7 @@ private fun NetGroundScene(
     celebration: String, modifier: Modifier
 ) {
     val animatedPull by animateFloatAsState(pull, label = "gattaPull")
+    val primaryFielder = primaryFielderIndex(ballOutcome, shotType)
     Box(modifier.clip(RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF45636A), RoundedCornerShape(18.dp))) {
         Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
             var dragDistance = 0f
@@ -257,17 +258,50 @@ private fun NetGroundScene(
             for (i in -1..1) drawLine(Color(0xFFFFE8B7), androidx.compose.ui.geometry.Offset(w * .5f + i * w * .018f, h * .30f), androidx.compose.ui.geometry.Offset(w * .5f + i * w * .018f, h * .235f), 3f)
             drawCircle(Color(0xFFE8B891), w * .022f, androidx.compose.ui.geometry.Offset(w * .5f, h * .16f))
             drawRoundRect(Color(0xFF2679B6), androidx.compose.ui.geometry.Offset(w * .46f, h * .185f), androidx.compose.ui.geometry.Size(w * .08f, h * .105f), androidx.compose.ui.geometry.CornerRadius(9f))
-            // Exactly three fielders, animated toward the ball
+            // Three fielders with distinct chase, stop, dive and catch animation.
             val spots = listOf(.22f to .43f, .78f to .43f, .50f to .53f)
-            spots.forEachIndexed { i, p ->
-                val chaseX = when (ballOutcome) { 4 -> .78f; 6 -> .70f; 3 -> .28f; 2 -> .62f; 1 -> .42f; -1 -> .50f; else -> .50f }
-                val sway = fieldMove * (chaseX - p.first) * .42f
-                val x = w * (p.first + sway)
-                val y = h * (p.second + fieldMove * .055f)
-                drawCircle(Color(0xFFE7B68D), w * .014f, androidx.compose.ui.geometry.Offset(x, y))
-                drawRoundRect(if (i % 2 == 0) Color(0xFFE6A33E) else Color(0xFF39A184),
-                    androidx.compose.ui.geometry.Offset(x - w * .012f, y + h * .018f),
-                    androidx.compose.ui.geometry.Size(w * .024f, h * .055f), androidx.compose.ui.geometry.CornerRadius(7f))
+            spots.forEachIndexed { i, home ->
+                val action = fieldingAction(ballOutcome, i, primaryFielder)
+                val motion = fielderMotion(i, ballOutcome, shotType, fieldMove, primaryFielder)
+                val x = w * motion.x
+                val y = h * motion.y
+                val bodyWidth = w * .024f
+                val bodyHeight = h * .058f
+                val bodyCenter = androidx.compose.ui.geometry.Offset(x, y + h * .035f)
+                val leanAngle = motion.lean * 24f + motion.dive * motion.lean * 52f
+                rotate(leanAngle, pivot = bodyCenter) {
+                    // Head and jersey torso
+                    drawCircle(Color(0xFFE7B68D), w * .014f,
+                        androidx.compose.ui.geometry.Offset(x, y))
+                    drawRoundRect(
+                        if (i % 2 == 0) Color(0xFFE6A33E) else Color(0xFF39A184),
+                        androidx.compose.ui.geometry.Offset(x - bodyWidth / 2f, y + h * .018f),
+                        androidx.compose.ui.geometry.Size(bodyWidth, bodyHeight),
+                        androidx.compose.ui.geometry.CornerRadius(7f)
+                    )
+                    val shoulderY = y + h * .030f
+                    val armSpan = w * (.018f + motion.catchReach * .018f + motion.dive * .012f)
+                    val armLift = h * (.022f + motion.catchReach * .045f)
+                    val reachSide = if (motion.lean < 0f) -1f else 1f
+                    // Arms rise together for a catch, or stretch toward the ball on a dive.
+                    drawLine(Color(0xFFE7B68D),
+                        androidx.compose.ui.geometry.Offset(x - bodyWidth * .42f, shoulderY),
+                        androidx.compose.ui.geometry.Offset(x - armSpan, shoulderY - armLift * (if (action == FieldingAction.CATCH) 1f else .25f)), w * .006f)
+                    drawLine(Color(0xFFE7B68D),
+                        androidx.compose.ui.geometry.Offset(x + bodyWidth * .42f, shoulderY),
+                        androidx.compose.ui.geometry.Offset(x + armSpan * (if (action == FieldingAction.DIVE) reachSide else 1f), shoulderY - armLift * (if (action == FieldingAction.CATCH) 1f else .25f)), w * .006f)
+                    val legSpread = w * (.010f + motion.dive * .012f)
+                    drawLine(Color(0xFF202C38),
+                        androidx.compose.ui.geometry.Offset(x - bodyWidth * .20f, y + h * .070f),
+                        androidx.compose.ui.geometry.Offset(x - legSpread, y + h * (.092f + motion.dive * .012f)), w * .007f)
+                    drawLine(Color(0xFF202C38),
+                        androidx.compose.ui.geometry.Offset(x + bodyWidth * .20f, y + h * .070f),
+                        androidx.compose.ui.geometry.Offset(x + legSpread, y + h * (.092f + motion.dive * .012f)), w * .007f)
+                }
+                if (action == FieldingAction.STOP && fieldMove > .7f) {
+                    drawCircle(Color(0xFFFFD66B), w * .020f,
+                        androidx.compose.ui.geometry.Offset(x, y + h * .082f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f))
+                }
             }
             // Batter and jersey
             drawCircle(Color(0xFFE8B891), w * .030f, androidx.compose.ui.geometry.Offset(w * .5f, h * .72f))
