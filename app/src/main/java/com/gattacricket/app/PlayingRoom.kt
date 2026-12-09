@@ -133,7 +133,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             listOf("DEFEND", "DRIVE", "PULL", "CUT").forEach { item ->
                 val active = shot == item
-                Surface(onClick = { shot = item; message = "$item चुना गया" }, modifier = Modifier.weight(1f), color = if (active) netLime else netPanel, shape = RoundedCornerShape(9.dp)) {
+                Surface(onClick = { shot = item; message = "$item चुना गया" }, enabled = !busy && wickets < 4 && balls < maxBalls, modifier = Modifier.weight(1f), color = if (active) netLime else netPanel, shape = RoundedCornerShape(9.dp)) {
                     Box(Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
                         Text(item, color = if (active) netBg else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
