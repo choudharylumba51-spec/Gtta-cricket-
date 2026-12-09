@@ -1,6 +1,7 @@
 package com.gattacricket.app
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,6 +46,10 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
     val animatedBall by animateFloatAsState(ballProgress, label = "ballFlight")
     val animatedField by animateFloatAsState(fieldMove, label = "fielderMove")
+
+    BackHandler(enabled = isMatch) {
+        if (showExitDialog) showExitDialog = false else showExitDialog = true
+    }
     val others = roster.filter { it != playerName }
     val bowler = others[(balls / 2) % others.size]
     val fielders = others.filter { it != bowler }.take(3)
