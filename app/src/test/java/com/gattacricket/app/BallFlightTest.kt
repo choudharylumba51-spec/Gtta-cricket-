@@ -56,4 +56,18 @@ class BallFlightTest {
         assertEquals(ballFlightPoint(1f, 6), ballFlightPoint(2f, 6))
         assertEquals(ballFlightPoint(0f, 4), ballFlightPoint(-1f, 4))
     }
+    @Test fun incomingDeliveryMovesFromBowlerTowardBatterAndGrows() {
+        val start = incomingBallPoint(0f)
+        val end = incomingBallPoint(1f)
+        assertTrue(start.y < end.y)
+        assertTrue(start.scale < end.scale)
+        assertEquals(.50f, start.x, .0001f)
+        assertEquals(.70f, end.y, .0001f)
+    }
+
+    @Test fun incomingDeliveryProgressIsClamped() {
+        assertEquals(incomingBallPoint(1f), incomingBallPoint(3f))
+        assertEquals(incomingBallPoint(0f), incomingBallPoint(-1f))
+    }
+
 }
