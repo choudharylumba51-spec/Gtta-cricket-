@@ -36,4 +36,14 @@ class BattingRulesTest {
     fun rejectsInvalidRoll() {
         resolveBattingShot("DRIVE", .5f, 100)
     }
+    @Test fun eachShotHasDistinctLowPowerProfile() {
+        assertEquals(1, resolveBattingShot("DRIVE", 0f, 40))
+        assertEquals(2, resolveBattingShot("CUT", 0f, 70))
+        assertEquals(3, resolveBattingShot("PULL", 0f, 70))
+    }
+
+    @Test fun lowPowerPullCanStillBeCaught() {
+        assertEquals(-1, resolveBattingShot("PULL", 0f, 5))
+    }
+
 }
