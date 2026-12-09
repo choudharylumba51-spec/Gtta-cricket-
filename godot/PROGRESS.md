@@ -9,6 +9,8 @@
 - RigidBody3D cricket ball with collision shape, gravity, ground/pitch collision and bounce material.
 - Touch UI buttons for BOWL, DEFEND, DRIVE, PULL, CUT and RESET.
 - Prototype score, wicket and ball counter.
+- Basic shot timing window; shots now travel away from the batter rather than toward the camera.
+- One-over / one-wicket prototype innings completion and reset flow.
 
 ## Not complete yet
 - Realistic human character meshes, skinning, facial detail and animation rigs.
