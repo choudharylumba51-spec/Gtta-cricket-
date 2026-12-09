@@ -2,6 +2,7 @@ extends Node
 ## Cloudflare KV bridge for guest identity, character preference and match history.
 signal cloud_status(message: String)
 signal profile_loaded(profile: Dictionary)
+signal leaderboard_loaded(players: Array)
 const API_BASE := "https://gatta-cricket-api.choudharylumba51.workers.dev"
 var http: HTTPRequest
 var player_id := ""
@@ -37,6 +38,9 @@ func save_character(character_name: String, save_forever: bool) -> void:
         cloud_status.emit("Cloud profile is still connecting")
         return
     _enqueue("/api/player/character", HTTPClient.METHOD_PUT, {"characterId": id, "saveForever": save_forever}, true, "character")
+
+func fetch_leaderboard() -> void:
+    _enqueue("/api/leaderboard?period=total", HTTPClient.METHOD_GET, {}, false, "leaderboard")
 
 func submit_match(mode: String, format: String, character_name: String, runs: int, balls: int, wickets: int, result: String) -> void:
     if not authenticated:
@@ -108,4 +112,7 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
         cloud_status.emit("Character preference synced to Cloudflare")
     elif kind == "match":
         cloud_status.emit("Match result saved to Cloudflare")
+    elif kind == "leaderboard":
+        leaderboard_loaded.emit(parsed.get("players", []))
+        cloud_status.emit("Cloudflare leaderboard loaded")
     _pump_queue()
