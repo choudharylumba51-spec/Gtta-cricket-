@@ -30,7 +30,7 @@ private val netMuted = Color(0xFFA8BEC0)
 private val roster = listOf("Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Manish")
 
 @Composable
-fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", onBack: () -> Unit, onMatchFinished: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
+fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", target: Int = 0, innings: Int = 1, onBack: () -> Unit, onMatchFinished: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
     var shot by remember(mode) { mutableStateOf(if (mode == "bowling") "PACE" else "DRIVE") }
     var pull by remember { mutableFloatStateOf(0f) }
     var score by remember { mutableIntStateOf(0) }
@@ -59,7 +59,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     val overText = if (mode == "batting" || mode == "match") "${balls / 6}.${balls % 6}" else "${balls / 6}.${balls % 6}"
 
     fun playShot() {
-        if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls) return
+        if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls || (target > 0 && score >= target)) return
         busy = true
         celebration = ""
         message = "बॉलर ने गेंद फेंकी..."
@@ -114,9 +114,9 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             fieldMove = 0f
             pull = 0f
             busy = false
-            if (wickets >= maxWickets || balls >= maxBalls) {
+            if (wickets >= maxWickets || balls >= maxBalls || (target > 0 && score >= target)) {
                 message = "पारी समाप्त — कुल $score रन, $wickets विकेट"
-                if (mode != "match" && !inningsSaved) {
+                if (!inningsSaved) {
                     inningsSaved = true
                     onMatchFinished(score, wickets, balls)
                 }
@@ -134,8 +134,8 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         }
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(netPanel).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(format.uppercase(), color = netLime, fontWeight = FontWeight.Black)
-                Text("SMALL COVERED NET · 1 VS 1", color = netMuted, fontSize = 9.sp)
+                Text(if (innings > 1) "2ND INNINGS · $format".uppercase() else if (mode == "match") "1ST INNINGS · $format".uppercase() else format.uppercase(), color = netLime, fontWeight = FontWeight.Black)
+                Text(if (target > 0) "TARGET: $target · SMALL COVERED NET" else "SMALL COVERED NET · 1 VS 1", color = netMuted, fontSize = 9.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("$score/$wickets", color = Color.White, fontWeight = FontWeight.Black, fontSize = 21.sp)
@@ -166,7 +166,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, color = netMuted, fontSize = 9.sp, modifier = Modifier.weight(1f))
-            Button(onClick = { playShot() }, enabled = !busy && !inningsSaved && wickets < maxWickets && balls < maxBalls,
+            Button(onClick = { playShot() }, enabled = !busy && !inningsSaved && wickets < maxWickets && balls < maxBalls && (target == 0 || score < target),
                 colors = ButtonDefaults.buttonColors(containerColor = netLime),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) {
                 Text(if (busy) "..." else "SHOT", color = netBg, fontWeight = FontWeight.Black)
