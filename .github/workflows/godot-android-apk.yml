@@ -56,10 +56,17 @@ jobs:
             exit 1
           fi
 
+      - name: Create temporary Android debug signing key
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/gatta-debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$RUNNER_TEMP/gatta-debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+
       - name: Export debug APK
         run: |
           mkdir -p godot/build
-          godot --headless --path godot --export-debug "Android" build/Gatta-Cricket-3D.apk
+          godot --headless --verbose --path godot --export-debug "Android" build/Gatta-Cricket-3D.apk 2>&1 | tee godot-export.log
 
       - name: Verify APK output
         run: test -s godot/build/Gatta-Cricket-3D.apk
