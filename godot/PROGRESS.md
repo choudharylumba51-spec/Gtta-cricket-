@@ -12,9 +12,9 @@
 - Basic shot timing window; shots now travel away from the batter rather than toward the camera.
 - One-over / one-wicket prototype innings completion and reset flow.
 
-## Character-model pass completed (first visual pass)\n- Replaced plain capsule placeholders with individually named procedural body parts and facial details.\n- Added hair, eyes, eyebrows, nose, smile, jersey stripe/name label, shoes and batter grip hands.\n- This improves the blockout silhouette but is not photorealistic or a finished character rig.\n\n## Not complete yet
+## Character-model pass completed (first visual pass)\n- Replaced plain capsule placeholders with individually named procedural body parts and facial details.\n- Added hair, eyes, eyebrows, nose, smile, jersey stripe/name label, shoes and batter grip hands.\n- This improves the blockout silhouette but is not photorealistic or a finished character rig.\n\n## Gatta swing animation pass completed (procedural prototype)\n- Connected batter arm/forearm/hand nodes to the shot animation.\n- DEFEND, DRIVE, PULL and CUT now use different swing poses, followed by a return-to-ready pose.\n- This is a procedural mesh/tween animation, not a skeletal animation rig; hand-to-board contact still needs visual/device validation.\n\n## Not complete yet
 - Higher-quality realistic human assets, skinning and animation rigs (current characters are procedural stylised meshes).
-- Fully articulated two-hand grip and natural gatta swing animation (hands are now placed at the board corners, but are not yet rigged/animated).
+- Natural two-hand gatta swing and recovery are not fully rigged; a coordinated procedural swing animation now moves the board, upper arms, forearms and grip hands together for each shot type.
 - Bowling/shot timing windows, ball bounce/pitch collision, run completion, boundary and wicket detection from physics.
 - Fielders with navigation, catching, diving and throw-back animations.
 - Batting/bowling/match formats, toss and match state machine.
