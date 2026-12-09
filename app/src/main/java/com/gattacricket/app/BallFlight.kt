@@ -37,6 +37,6 @@ fun ballFlightPoint(progress: Float, outcome: Int): BallFlightPoint {
         else -> .025f
     }
     val x = .50f + (endX - .50f) * p
-    val y = .39f + (endY - .39f) * p - arc * sin(Math.PI.toFloat() * p)
+    val y = .70f + (endY - .70f) * p - arc * sin(Math.PI.toFloat() * p)
     return BallFlightPoint(x, y)
 }
