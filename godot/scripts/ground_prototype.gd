@@ -8,8 +8,13 @@ const PITCH := Color("#bda77b")
 const NET := Color("#7da4a0", 0.42)
 const LIME := Color("#c9f36b")
 const BALL_RED := Color("#d94343")
+const CHARACTER_NAMES := ["Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Manish"]
+const CHARACTER_COLORS := [Color("#1683bd"), Color("#d45b45"), Color("#7b55b5"), Color("#268b72"), Color("#d49b35"), Color("#bd477c")]
 
 var batter: Node3D
+var batter_name_tag: Label3D
+var character_picker: OptionButton
+var selected_character := "Kanvraj"
 var board: MeshInstance3D
 var batter_left_arm: MeshInstance3D
 var batter_right_arm: MeshInstance3D
@@ -213,7 +218,9 @@ func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> No
     _box(p, "Jersey_Stripe", Vector3(0.045, 0.88, 0.018), Vector3(0, 1.22, -0.345), trim)
     var name_tag := Label3D.new()
     name_tag.name = "Jersey_Name"
-    name_tag.text = "GATTA" if is_batter else name.replace("_", " ").to_upper()
+    name_tag.text = selected_character.to_upper() if is_batter else name.replace("_", " ").to_upper()
+    if is_batter:
+        batter_name_tag = name_tag
     name_tag.font_size = 24
     name_tag.pixel_size = 0.004
     name_tag.position = Vector3(0, 1.42, -0.36)
@@ -283,6 +290,27 @@ func _build_hud() -> void:
     column.add_child(message_label)
     _refresh_score()
 
+    var character_row := HBoxContainer.new()
+    column.add_child(character_row)
+    var character_title := Label.new()
+    character_title.text = "PLAYER"
+    character_row.add_child(character_title)
+    character_picker = OptionButton.new()
+    character_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    for character_name in CHARACTER_NAMES:
+        character_picker.add_item(character_name)
+    character_picker.item_selected.connect(_on_character_selected)
+    character_row.add_child(character_picker)
+    var save_character_button := Button.new()
+    save_character_button.text = "SAVE FOREVER"
+    save_character_button.pressed.connect(_save_character_forever)
+    character_row.add_child(save_character_button)
+    var temporary_character_button := Button.new()
+    temporary_character_button.text = "THIS TIME"
+    temporary_character_button.pressed.connect(_use_character_this_time)
+    character_row.add_child(temporary_character_button)
+    _load_saved_character()
+
     var controls := HBoxContainer.new()
     controls.anchor_left = 0.0
     controls.anchor_right = 1.0
@@ -312,6 +340,48 @@ func _add_button(parent: HBoxContainer, caption: String, callback: Callable) -> 
     button.add_theme_font_size_override("font_size", 17)
     button.pressed.connect(callback)
     parent.add_child(button)
+
+func _on_character_selected(index: int) -> void:
+    if index < 0 or index >= CHARACTER_NAMES.size():
+        return
+    selected_character = CHARACTER_NAMES[index]
+    _apply_selected_character()
+
+func _apply_selected_character() -> void:
+    if not batter:
+        return
+    var index := CHARACTER_NAMES.find(selected_character)
+    if index < 0:
+        index = 0
+    var jersey := batter.get_node_or_null("Jersey_Torso") as MeshInstance3D
+    if jersey:
+        jersey.material_override = _mat(CHARACTER_COLORS[index])
+    if batter_name_tag:
+        batter_name_tag.text = selected_character.to_upper()
+    _set_message("PLAYER SELECTED • %s" % selected_character.to_upper())
+
+func _save_character_forever() -> void:
+    var config := ConfigFile.new()
+    config.set_value("player", "character", selected_character)
+    var result := config.save("user://gatta_player.cfg")
+    if result == OK:
+        _set_message("%s • SAVED ON THIS DEVICE" % selected_character.to_upper())
+    else:
+        _set_message("SAVE FAILED • YOU CAN STILL USE THIS TIME")
+
+func _use_character_this_time() -> void:
+    _apply_selected_character()
+    _set_message("%s • THIS SESSION ONLY" % selected_character.to_upper())
+
+func _load_saved_character() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://gatta_player.cfg") == OK:
+        var saved_name: String = str(config.get_value("player", "character", "Kanvraj"))
+        var saved_index := CHARACTER_NAMES.find(saved_name)
+        if saved_index >= 0:
+            selected_character = saved_name
+            character_picker.select(saved_index)
+    _apply_selected_character()
 
 func _refresh_score() -> void:
     if score_label:
