@@ -15,6 +15,8 @@ var batter: Node3D
 var batter_name_tag: Label3D
 var character_picker: OptionButton
 var selected_character := "Kanvraj"
+var selected_format := "batting-1-over"
+var format_picker: OptionButton
 var board: MeshInstance3D
 var batter_left_arm: MeshInstance3D
 var batter_right_arm: MeshInstance3D
@@ -54,6 +56,7 @@ func _ready() -> void:
     _build_ball()
     _build_hud()
     CloudBridge.cloud_status.connect(_on_cloud_status)
+    CloudBridge.profile_loaded.connect(_on_cloud_profile_loaded)
     CloudBridge.ensure_guest(selected_character)
     _set_message("BATTING MODE • Tap DELIVER, then choose a shot")
 
@@ -313,6 +316,16 @@ func _build_hud() -> void:
     temporary_character_button.pressed.connect(_use_character_this_time)
     character_row.add_child(temporary_character_button)
     _load_saved_character()
+    var format_row := HBoxContainer.new()
+    column.add_child(format_row)
+    var format_title := Label.new()
+    format_title.text = "FORMAT"
+    format_row.add_child(format_title)
+    format_picker = OptionButton.new()
+    format_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    format_picker.item_selected.connect(_on_format_selected)
+    format_row.add_child(format_picker)
+    _refresh_format_options()
 
     var controls := HBoxContainer.new()
     controls.anchor_left = 0.0
@@ -374,7 +387,6 @@ func _save_character_forever() -> void:
         _set_message("SAVE FAILED • YOU CAN STILL USE THIS TIME")
 
 func _use_character_this_time() -> void:
-    CloudBridge.save_character(selected_character, false)
     _apply_selected_character()
     _set_message("%s • THIS SESSION ONLY" % selected_character.to_upper())
 
@@ -388,6 +400,19 @@ func _load_saved_character() -> void:
             character_picker.select(saved_index)
     _apply_selected_character()
 
+func _on_cloud_profile_loaded(profile: Dictionary) -> void:
+    var local_config := ConfigFile.new()
+    if local_config.load("user://gatta_player.cfg") == OK:
+        return
+    if bool(profile.get("saveCharacter", false)):
+        var cloud_character := str(profile.get("selectedCharacter", ""))
+        var cloud_index := CHARACTER_NAMES.find(cloud_character.capitalize())
+        if cloud_index >= 0:
+            selected_character = CHARACTER_NAMES[cloud_index]
+            if character_picker:
+                character_picker.select(cloud_index)
+            _apply_selected_character()
+
 func _refresh_score() -> void:
     if score_label:
         score_label.text = "GATTA CRICKET 3D     %d/%d     %d BALLS" % [score, wickets, balls_faced]
@@ -396,15 +421,52 @@ func _set_message(value: String) -> void:
     if message_label:
         message_label.text = value
 
+func _on_format_selected(index: int) -> void:
+    if index >= 0 and index < format_picker.item_count:
+        selected_format = str(format_picker.get_item_metadata(index))
+        _select_mode(play_mode)
+
+func _refresh_format_options() -> void:
+    if not format_picker:
+        return
+    format_picker.clear()
+    var options: Array[String] = []
+    if play_mode == PlayMode.BATTING:
+        options = ["batting-1-over", "batting-5-over", "test"]
+    elif play_mode == PlayMode.BOWLING:
+        options = ["bowling-1-over", "bowling-2-over", "bowling-3-over"]
+    else:
+        options = ["match-1-over", "match-5-over", "match-test"]
+    if not options.has(selected_format):
+        selected_format = options[0]
+    for i in range(options.size()):
+        format_picker.add_item(options[i].replace("-", " ").to_upper())
+        format_picker.set_item_metadata(i, options[i])
+        if options[i] == selected_format:
+            format_picker.select(i)
+
+func _balls_limit() -> int:
+    if selected_format.ends_with("-5-over"):
+        return 30
+    if selected_format.ends_with("-3-over"):
+        return 18
+    if selected_format.ends_with("-2-over"):
+        return 12
+    if selected_format.ends_with("-1-over"):
+        return 6
+    return 0
+
 func _select_mode(next_mode: PlayMode) -> void:
     play_mode = next_mode
     innings_number = 1
     first_innings_score = 0
     chase_target = 0
     bot_batting = next_mode == PlayMode.BOWLING
+    _refresh_format_options()
     _reset_innings()
     var mode_name: String = ["BATTING", "BOWLING", "MATCH"][int(play_mode)]
-    _set_message("%s MODE • 1 OVER • Tap DELIVER" % mode_name)
+    var format_label: String = selected_format.replace("-", " ").to_upper()
+    _set_message("%s MODE • %s • Tap DELIVER" % [mode_name, format_label])
 
 func _bowl() -> void:
     if ball_live or shot_in_progress or innings_over:
@@ -664,7 +726,8 @@ func _finish_ball(result_text: String) -> void:
         _submit_match_to_cloud("won")
         _set_message("MATCH WON! • TARGET %d CHASED • %d/%d" % [chase_target, score, wickets])
         return
-    if wickets >= 1 or balls_faced >= 6:
+    var limit := _balls_limit()
+    if wickets >= 1 or (limit > 0 and balls_faced >= limit):
         if play_mode == PlayMode.MATCH and innings_number == 1:
             first_innings_score = score
             chase_target = first_innings_score + 1
@@ -696,8 +759,7 @@ func _submit_match_to_cloud(result: String) -> void:
         return
     cloud_match_submitted = true
     var mode_name: String = ["batting", "bowling", "match"][int(play_mode)]
-    var format_name: String = mode_name + "-1-over"
-    CloudBridge.submit_match(mode_name, format_name, selected_character, score, balls_faced, wickets, result)
+    CloudBridge.submit_match(mode_name, selected_format, selected_character, score, balls_faced, wickets, result)
 
 func _on_cloud_status(message: String) -> void:
     if message_label:
