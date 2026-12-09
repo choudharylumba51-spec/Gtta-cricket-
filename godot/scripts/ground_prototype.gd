@@ -16,6 +16,7 @@ var score := 0
 var wickets := 0
 var balls_faced := 0
 var ball_live := false
+var innings_over := false
 var score_label: Label
 var message_label: Label
 
@@ -241,7 +242,7 @@ func _set_message(value: String) -> void:
         message_label.text = value
 
 func _bowl() -> void:
-    if ball_live:
+    if ball_live or innings_over:
         return
     ball.freeze = false
     ball.global_position = Vector3(randf_range(-0.22, 0.22), 1.0, -5.9)
@@ -254,23 +255,26 @@ func _play_shot(kind: String) -> void:
     if not ball_live:
         _set_message("Tap BOWL first!")
         return
+    if ball.global_position.z < 3.7 or ball.global_position.z > 6.7:
+        _set_message("TIMING MISS • Wait until the ball reaches you")
+        return
     balls_faced += 1
     var lift := 0.0
-    var forward := 5.0
+    var forward := -5.0
     var lateral := 0.0
     match kind:
         "DEFEND":
-            forward = 1.7
+            forward = -2.0
             lift = 0.4
         "DRIVE":
-            forward = 8.0
+            forward = -8.0
             lift = 3.0
         "PULL":
-            forward = 5.0
+            forward = -5.0
             lateral = 3.0
             lift = 4.0
         "CUT":
-            forward = 4.0
+            forward = -4.0
             lateral = -5.0
             lift = 2.2
     ball.linear_velocity = Vector3(lateral, lift, forward)
@@ -295,6 +299,10 @@ func _play_shot(kind: String) -> void:
         _set_message("SIX! • %s" % kind)
     _refresh_score()
     ball_live = false
+    if balls_faced >= 6 or wickets >= 1:
+        innings_over = true
+        _set_message("INNINGS COMPLETE • %d/%d in %d balls • RESET to play again" % [score, wickets, balls_faced])
+        return
     await get_tree().create_timer(1.5).timeout
     _reset_ball_position()
 
@@ -309,12 +317,32 @@ func _reset_innings() -> void:
     wickets = 0
     balls_faced = 0
     ball_live = false
+    innings_over = false
     _reset_ball_position()
     _refresh_score()
     _set_message("INNINGS RESET • Tap BOWL")
 
 func _process(_delta: float) -> void:
-    if ball and not ball.freeze and ball.global_position.y < -0.3:
-        _reset_ball_position()
+    if not ball or ball.freeze or not ball_live:
+        return
+    if ball.global_position.z > 6.8:
+        wickets += 1
+        balls_faced += 1
         ball_live = false
-        _set_message("BALL DEAD • Tap BOWL for next delivery")
+        _refresh_score()
+        if wickets >= 1 or balls_faced >= 6:
+            innings_over = true
+            _set_message("MISSED • WICKET • INNINGS COMPLETE • RESET to replay")
+        else:
+            _set_message("MISSED • WICKET • Next ball ready")
+            await get_tree().create_timer(1.2).timeout
+            _reset_ball_position()
+        return
+    if ball.global_position.y < -0.3 or ball.global_position.z < -10.0 or abs(ball.global_position.x) > 9.0:
+        ball_live = false
+        if balls_faced >= 6:
+            innings_over = true
+            _set_message("OVER COMPLETE • %d/%d • RESET to replay" % [score, wickets])
+        else:
+            _set_message("BALL DEAD • Tap BOWL for next delivery")
+            _reset_ball_position()
