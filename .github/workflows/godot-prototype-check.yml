@@ -17,5 +17,10 @@ jobs:
         with:
           version: 4.3.0
           use-dotnet: false
-      - name: Validate project and import resources
-        run: godot --headless --editor --path godot --quit
+      - name: Validate project and parse scripts
+        run: |
+          set -o pipefail
+          godot --headless --editor --path godot --quit 2>&1 | tee godot-validation.log
+          if grep -E "SCRIPT ERROR: Parse Error|Failed to load script" godot-validation.log; then
+            exit 1
+          fi
