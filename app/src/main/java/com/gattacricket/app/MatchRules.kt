@@ -20,3 +20,8 @@ fun matchFormatId(format: String): String = when (format) {
     "TEST" -> "match-test"
     else -> "match-1-over"
 }
+
+fun cricketOvers(balls: Int): String {
+    require(balls >= 0) { "balls cannot be negative" }
+    return "${balls / 6}.${balls % 6}"
+}
