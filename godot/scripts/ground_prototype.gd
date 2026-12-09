@@ -1,11 +1,23 @@
 extends Node3D
-## First 3D blockout for Gatta Cricket. Art primitives are placeholders,
-## intentionally keeping the requested covered-net layout and exam-pad board.
+## Playable 3D prototype: covered practice net, gatta board, bowling ball,
+## shot buttons, basic rigid-body ball flight and over/score HUD.
+## Art remains procedural placeholders until proper rigged/licensed assets are added.
 
 const GREEN := Color("#176344")
 const PITCH := Color("#bda77b")
 const NET := Color("#7da4a0", 0.42)
 const LIME := Color("#c9f36b")
+const BALL_RED := Color("#d94343")
+
+var batter: Node3D
+var board: MeshInstance3D
+var ball: RigidBody3D
+var score := 0
+var wickets := 0
+var balls_faced := 0
+var ball_live := false
+var score_label: Label
+var message_label: Label
 
 func _ready() -> void:
     _build_world()
@@ -15,6 +27,7 @@ func _ready() -> void:
     _build_players()
     _build_ball()
     _build_hud()
+    _set_message("READY • Tap BOWL, then choose a shot")
 
 func _mat(color: Color, roughness := 0.82) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -53,7 +66,7 @@ func _sphere(parent: Node3D, name: String, radius: float, pos: Vector3, color: C
     mesh.height = radius * 2.0
     node.mesh = mesh
     node.position = pos
-    node.material_override = _mat(color, 0.45)
+    node.material_override = _mat(color, 0.42)
     parent.add_child(node)
     return node
 
@@ -64,21 +77,27 @@ func _build_world() -> void:
     e.background_color = Color("#0b1d20")
     e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     e.ambient_light_color = Color("#b8d4c5")
-    e.ambient_light_energy = 0.55
+    e.ambient_light_energy = 0.65
     e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     env.environment = e
     add_child(env)
 
     var sun := DirectionalLight3D.new()
     sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.35
+    sun.light_energy = 1.45
     sun.shadow_enabled = true
     add_child(sun)
 
+    var fill := OmniLight3D.new()
+    fill.position = Vector3(0, 3.7, 2.0)
+    fill.light_energy = 1.1
+    fill.omni_range = 15.0
+    add_child(fill)
+
     var camera := Camera3D.new()
-    camera.position = Vector3(0, 5.4, 11.5)
-    camera.look_at(Vector3(0, 1.0, -0.5), Vector3.UP)
-    camera.fov = 56
+    camera.position = Vector3(0, 5.6, 12.8)
+    camera.look_at(Vector3(0, 1.2, -0.8), Vector3.UP)
+    camera.fov = 54
     add_child(camera)
     camera.current = true
 
@@ -88,15 +107,12 @@ func _build_ground() -> void:
     _box(self, "RightBoundaryStrip", Vector3(0.12, 0.02, 22), Vector3(8.8, 0.01, -1), Color("#d2d8bd"))
 
 func _build_net_structure() -> void:
-    # Three front pillars and a covered veranda-style roof.
     for x in [-7.5, 0.0, 7.5]:
         _box(self, "RoofPillar", Vector3(0.28, 4.8, 0.28), Vector3(x, 2.35, -7.2), Color("#aab6ad"))
     _box(self, "CoveredRoof", Vector3(16, 0.35, 17), Vector3(0, 4.9, -1.0), Color("#34484a"))
-    # Rear and side mesh panels.
     _box(self, "BackNet", Vector3(15.5, 4.3, 0.06), Vector3(0, 2.55, -9.0), NET)
     _box(self, "LeftSideNet", Vector3(0.06, 4.2, 16.0), Vector3(-7.7, 2.5, -1.0), NET)
     _box(self, "RightSideNet", Vector3(0.06, 4.2, 16.0), Vector3(7.7, 2.5, -1.0), NET)
-    # Visible mesh grid on rear panel.
     for x in range(-7, 8):
         _box(self, "NetVertical", Vector3(0.018, 4.1, 0.025), Vector3(float(x), 2.55, -8.94), Color("#8eaaa4"))
     for y in range(1, 5):
@@ -110,7 +126,7 @@ func _build_pitch() -> void:
         for x in [-0.28, 0.0, 0.28]:
             _box(self, "Stump", Vector3(0.075, 0.9, 0.075), Vector3(x, 0.52, z), Color("#eee7d2"))
 
-func _player(name: String, pos: Vector3, shirt: Color, board := false) -> void:
+func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> Node3D:
     var p := Node3D.new()
     p.name = name
     p.position = pos
@@ -119,34 +135,169 @@ func _player(name: String, pos: Vector3, shirt: Color, board := false) -> void:
     _sphere(p, "Head", 0.25, Vector3(0, 1.95, 0), Color("#c98f68"))
     _box(p, "LeftLeg", Vector3(0.16, 0.72, 0.18), Vector3(-0.17, 0.35, 0), Color("#202c35"))
     _box(p, "RightLeg", Vector3(0.16, 0.72, 0.18), Vector3(0.17, 0.35, 0), Color("#202c35"))
-    if board:
-        var pad := _box(p, "RECTANGULAR_GATTA_BOARD", Vector3(0.78, 1.65, 0.12), Vector3(0.48, 1.05, -0.48), Color("#c79b62"))
-        pad.rotation_degrees.x = -12
-        pad.rotation_degrees.z = -12
-        _box(p, "Board_Rim", Vector3(0.86, 1.73, 0.08), Vector3(0.48, 1.05, -0.54), Color("#684a2f"))
+    if is_batter:
+        board = _box(p, "RECTANGULAR_GATTA_BOARD", Vector3(0.72, 1.58, 0.13), Vector3(0.48, 1.15, -0.46), Color("#c79b62"))
+        board.rotation_degrees = Vector3(-10, 0, -13)
+        _box(p, "Board_Rim", Vector3(0.80, 1.66, 0.075), Vector3(0.48, 1.15, -0.53), Color("#684a2f"))
+    return p
 
 func _build_players() -> void:
-    _player("Selected_Batter", Vector3(0, 0.1, 6.2), Color("#1683bd"), true)
+    batter = _player("Selected_Batter", Vector3(0, 0.1, 6.2), Color("#1683bd"), true)
     _player("Bot_Bowler", Vector3(0, 0.1, -6.2), Color("#e15f42"))
     _player("Fielder_Left", Vector3(-4.4, 0.1, -1.5), Color("#268b72"))
     _player("Fielder_Right", Vector3(4.4, 0.1, -1.5), Color("#8551b8"))
     _player("Fielder_Back", Vector3(0, 0.1, -3.5), Color("#d49b35"))
 
 func _build_ball() -> void:
-    _sphere(self, "CricketBall", 0.13, Vector3(0.3, 0.45, 1.0), Color("#d94343"))
+    ball = RigidBody3D.new()
+    ball.name = "PhysicsCricketBall"
+    ball.mass = 0.16
+    ball.gravity_scale = 1.0
+    ball.continuous_cd = true
+    ball.position = Vector3(0.15, 1.15, -4.6)
+    var mesh := SphereMesh.new()
+    mesh.radius = 0.13
+    mesh.height = 0.26
+    var visual := MeshInstance3D.new()
+    visual.mesh = mesh
+    visual.material_override = _mat(BALL_RED, 0.28)
+    ball.add_child(visual)
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
+    shape.radius = 0.13
+    collision.shape = shape
+    ball.add_child(collision)
+    add_child(ball)
+    ball.freeze = true
 
 func _build_hud() -> void:
     var layer := CanvasLayer.new()
     add_child(layer)
-    var title := Label.new()
-    title.text = "GATTA CRICKET 3D  •  COVERED NET PRACTICE"
-    title.position = Vector2(28, 20)
-    title.add_theme_font_size_override("font_size", 26)
-    title.add_theme_color_override("font_color", LIME)
-    layer.add_child(title)
-    var note := Label.new()
-    note.text = "3D BLOCKOUT — realistic character models, animation and ball physics are the next production stage."
-    note.position = Vector2(28, 60)
-    note.add_theme_font_size_override("font_size", 15)
-    note.add_theme_color_override("font_color", Color("#e2eee7"))
-    layer.add_child(note)
+    var panel := PanelContainer.new()
+    panel.position = Vector2(20, 18)
+    panel.custom_minimum_size = Vector2(460, 84)
+    layer.add_child(panel)
+    var column := VBoxContainer.new()
+    panel.add_child(column)
+    score_label = Label.new()
+    score_label.add_theme_font_size_override("font_size", 25)
+    score_label.add_theme_color_override("font_color", LIME)
+    column.add_child(score_label)
+    message_label = Label.new()
+    message_label.add_theme_font_size_override("font_size", 15)
+    column.add_child(message_label)
+    _refresh_score()
+
+    var controls := HBoxContainer.new()
+    controls.anchor_left = 0.0
+    controls.anchor_right = 1.0
+    controls.anchor_top = 1.0
+    controls.anchor_bottom = 1.0
+    controls.offset_left = 18
+    controls.offset_right = -18
+    controls.offset_top = -82
+    controls.offset_bottom = -18
+    controls.add_theme_constant_override("separation", 12)
+    layer.add_child(controls)
+    _add_button(controls, "BOWL", _bowl)
+    _add_button(controls, "DEFEND", func(): _play_shot("DEFEND"))
+    _add_button(controls, "DRIVE", func(): _play_shot("DRIVE"))
+    _add_button(controls, "PULL", func(): _play_shot("PULL"))
+    _add_button(controls, "CUT", func(): _play_shot("CUT"))
+    _add_button(controls, "RESET", _reset_innings)
+
+func _add_button(parent: HBoxContainer, caption: String, callback: Callable) -> void:
+    var button := Button.new()
+    button.text = caption
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.custom_minimum_size = Vector2(0, 56)
+    button.add_theme_font_size_override("font_size", 17)
+    button.pressed.connect(callback)
+    parent.add_child(button)
+
+func _refresh_score() -> void:
+    if score_label:
+        score_label.text = "GATTA CRICKET 3D     %d/%d     %d BALLS" % [score, wickets, balls_faced]
+
+func _set_message(value: String) -> void:
+    if message_label:
+        message_label.text = value
+
+func _bowl() -> void:
+    if ball_live:
+        return
+    ball.freeze = false
+    ball.global_position = Vector3(randf_range(-0.22, 0.22), 1.0, -5.9)
+    ball.linear_velocity = Vector3(randf_range(-0.18, 0.18), 0.35, 5.2)
+    ball.angular_velocity = Vector3(5, 0, 0)
+    ball_live = true
+    _set_message("BALL COMING • Choose your shot!")
+
+func _play_shot(kind: String) -> void:
+    if not ball_live:
+        _set_message("Tap BOWL first!")
+        return
+    balls_faced += 1
+    var lift := 0.0
+    var forward := 5.0
+    var lateral := 0.0
+    match kind:
+        "DEFEND":
+            forward = 1.7
+            lift = 0.4
+        "DRIVE":
+            forward = 8.0
+            lift = 3.0
+        "PULL":
+            forward = 5.0
+            lateral = 3.0
+            lift = 4.0
+        "CUT":
+            forward = 4.0
+            lateral = -5.0
+            lift = 2.2
+    ball.linear_velocity = Vector3(lateral, lift, forward)
+    var tween := create_tween()
+    tween.tween_property(board, "rotation_degrees:z", -48.0, 0.12)
+    tween.tween_property(board, "rotation_degrees:z", -13.0, 0.28)
+    var outcome := randi_range(0, 100)
+    if outcome < 8:
+        wickets += 1
+        _set_message("BOWLED! WICKET • %s" % kind)
+    elif outcome < 32:
+        score += 1
+        _set_message("1 RUN • %s" % kind)
+    elif outcome < 53:
+        score += 2
+        _set_message("2 RUNS • %s" % kind)
+    elif outcome < 76:
+        score += 4
+        _set_message("FOUR! • %s" % kind)
+    else:
+        score += 6
+        _set_message("SIX! • %s" % kind)
+    _refresh_score()
+    ball_live = false
+    await get_tree().create_timer(1.5).timeout
+    _reset_ball_position()
+
+func _reset_ball_position() -> void:
+    ball.freeze = true
+    ball.global_position = Vector3(0.15, 1.15, -4.6)
+    ball.linear_velocity = Vector3.ZERO
+    ball.angular_velocity = Vector3.ZERO
+
+func _reset_innings() -> void:
+    score = 0
+    wickets = 0
+    balls_faced = 0
+    ball_live = false
+    _reset_ball_position()
+    _refresh_score()
+    _set_message("INNINGS RESET • Tap BOWL")
+
+func _process(_delta: float) -> void:
+    if ball and not ball.freeze and ball.global_position.y < -0.3:
+        _reset_ball_position()
+        ball_live = false
+        _set_message("BALL DEAD • Tap BOWL for next delivery")
