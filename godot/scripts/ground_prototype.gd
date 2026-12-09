@@ -46,6 +46,17 @@ func _box(parent: Node3D, name: String, size: Vector3, pos: Vector3, color: Colo
     parent.add_child(node)
     return node
 
+func _static_box(name: String, size: Vector3, pos: Vector3) -> void:
+    var body := StaticBody3D.new()
+    body.name = name + "_Collision"
+    body.position = pos
+    var shape_node := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = size
+    shape_node.shape = shape
+    body.add_child(shape_node)
+    add_child(body)
+
 func _capsule(parent: Node3D, name: String, radius: float, height: float, pos: Vector3, color: Color) -> MeshInstance3D:
     var node := MeshInstance3D.new()
     node.name = name
@@ -103,6 +114,7 @@ func _build_world() -> void:
 
 func _build_ground() -> void:
     _box(self, "PracticeGround", Vector3(18, 0.25, 25), Vector3(0, -0.14, -1), GREEN)
+    _static_box("PracticeGround", Vector3(18, 0.25, 25), Vector3(0, -0.14, -1))
     _box(self, "LeftBoundaryStrip", Vector3(0.12, 0.02, 22), Vector3(-8.8, 0.01, -1), Color("#d2d8bd"))
     _box(self, "RightBoundaryStrip", Vector3(0.12, 0.02, 22), Vector3(8.8, 0.01, -1), Color("#d2d8bd"))
 
@@ -120,6 +132,7 @@ func _build_net_structure() -> void:
 
 func _build_pitch() -> void:
     _box(self, "Pitch", Vector3(4.1, 0.08, 15.5), Vector3(0, 0.03, -0.2), PITCH)
+    _static_box("Pitch", Vector3(4.1, 0.08, 15.5), Vector3(0, 0.03, -0.2))
     for z in [-6.8, 6.3]:
         _box(self, "Crease", Vector3(4.1, 0.025, 0.12), Vector3(0, 0.09, z), Color("#f2ead8"))
     for z in [-7.35, 7.0]:
@@ -153,6 +166,10 @@ func _build_ball() -> void:
     ball.name = "PhysicsCricketBall"
     ball.mass = 0.16
     ball.gravity_scale = 1.0
+    var bounce_material := PhysicsMaterial.new()
+    bounce_material.bounce = 0.58
+    bounce_material.friction = 0.32
+    ball.physics_material_override = bounce_material
     ball.continuous_cd = true
     ball.position = Vector3(0.15, 1.15, -4.6)
     var mesh := SphereMesh.new()
