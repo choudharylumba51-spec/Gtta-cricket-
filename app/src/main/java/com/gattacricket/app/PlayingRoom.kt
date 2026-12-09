@@ -76,20 +76,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         if (busy) {
             delay(650)
             val outcome = if (mode == "bowling") {
-                val wicketChance = when (shot) {
-                    "YORKER" -> 38
-                    "SWING" -> 30
-                    "BOUNCER" -> 24
-                    else -> 20
-                }
-                if (Random.nextInt(100) < wicketChance) -1
-                else when (Random.nextInt(100)) {
-                    in 0..27 -> 0
-                    in 28..54 -> 1
-                    in 55..72 -> 2
-                    in 73..90 -> 4
-                    else -> 6
-                }
+                resolveBowlingDelivery(shot, Random.nextInt(100))
             } else when {
                 shot == "DEFEND" -> if (Random.nextInt(100) < 78) 0 else 1
                 pull > .68f && Random.nextInt(100) < 18 -> -1
