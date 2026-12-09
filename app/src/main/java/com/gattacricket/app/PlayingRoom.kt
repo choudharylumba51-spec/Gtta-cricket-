@@ -77,13 +77,8 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             delay(650)
             val outcome = if (mode == "bowling") {
                 resolveBowlingDelivery(shot, Random.nextInt(100))
-            } else when {
-                shot == "DEFEND" -> if (Random.nextInt(100) < 78) 0 else 1
-                pull > .68f && Random.nextInt(100) < 18 -> -1
-                shot == "CUT" && pull > .25f -> if (Random.nextInt(100) < 55) 4 else 2
-                shot == "PULL" && pull > .35f -> if (Random.nextInt(100) < 38) 6 else 3
-                shot == "DRIVE" && pull > .45f -> if (Random.nextInt(100) < 45) 4 else 2
-                else -> listOf(0, 1, 1, 2, 3, 4).random()
+            } else {
+                resolveBattingShot(shot, pull, Random.nextInt(100))
             }
             balls += 1
             if (outcome < 0) {
