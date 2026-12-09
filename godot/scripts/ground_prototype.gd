@@ -41,6 +41,7 @@ var shot_age := 0.0
 var shot_peak_height := 0.0
 var shot_max_distance := 0.0
 var innings_over := false
+var cloud_match_submitted := false
 var score_label: Label
 var message_label: Label
 
@@ -52,6 +53,8 @@ func _ready() -> void:
     _build_players()
     _build_ball()
     _build_hud()
+    CloudBridge.cloud_status.connect(_on_cloud_status)
+    CloudBridge.ensure_guest(selected_character)
     _set_message("BATTING MODE • Tap DELIVER, then choose a shot")
 
 func _mat(color: Color, roughness := 0.82) -> StandardMaterial3D:
@@ -361,6 +364,7 @@ func _apply_selected_character() -> void:
     _set_message("PLAYER SELECTED • %s" % selected_character.to_upper())
 
 func _save_character_forever() -> void:
+    CloudBridge.save_character(selected_character, true)
     var config := ConfigFile.new()
     config.set_value("player", "character", selected_character)
     var result := config.save("user://gatta_player.cfg")
@@ -370,6 +374,7 @@ func _save_character_forever() -> void:
         _set_message("SAVE FAILED • YOU CAN STILL USE THIS TIME")
 
 func _use_character_this_time() -> void:
+    CloudBridge.save_character(selected_character, false)
     _apply_selected_character()
     _set_message("%s • THIS SESSION ONLY" % selected_character.to_upper())
 
@@ -513,6 +518,7 @@ func _reset_innings() -> void:
     shot_in_progress = false
     shot_age = 0.0
     innings_over = false
+    cloud_match_submitted = false
     if play_mode == PlayMode.BOWLING:
         bot_batting = true
     elif play_mode == PlayMode.BATTING:
@@ -655,6 +661,7 @@ func _finish_ball(result_text: String) -> void:
     _refresh_score()
     if play_mode == PlayMode.MATCH and innings_number == 2 and score >= chase_target:
         innings_over = true
+        _submit_match_to_cloud("won")
         _set_message("MATCH WON! • TARGET %d CHASED • %d/%d" % [chase_target, score, wickets])
         return
     if wickets >= 1 or balls_faced >= 6:
@@ -671,11 +678,27 @@ func _finish_ball(result_text: String) -> void:
             _set_message("INNINGS 1 DONE • TARGET %d • NOW BOWL!" % chase_target)
             return
         innings_over = true
+        var match_result := "completed"
         if play_mode == PlayMode.MATCH:
             var outcome := "MATCH WON!" if score >= chase_target else "MATCH LOST"
+            match_result = "won" if score >= chase_target else "lost"
             _set_message("%s • %d/%d in %d balls • RESET" % [outcome, score, wickets, balls_faced])
         else:
             _set_message("%s • INNINGS COMPLETE • %d/%d in %d balls • RESET" % [result_text, score, wickets, balls_faced])
+        _submit_match_to_cloud(match_result)
         return
     _set_message("%s • Tap BOWL for next ball" % result_text)
     _reset_ball_position()
+
+
+func _submit_match_to_cloud(result: String) -> void:
+    if cloud_match_submitted:
+        return
+    cloud_match_submitted = true
+    var mode_name := ["batting", "bowling", "match"][int(play_mode)]
+    var format_name := mode_name + "-1-over"
+    CloudBridge.submit_match(mode_name, format_name, selected_character, score, balls_faced, wickets, result)
+
+func _on_cloud_status(message: String) -> void:
+    if message_label:
+        message_label.text = message
