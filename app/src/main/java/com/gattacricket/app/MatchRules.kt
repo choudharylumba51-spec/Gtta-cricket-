@@ -35,3 +35,10 @@ fun selectFieldingLineup(roster: List<String>, playerName: String, balls: Int): 
     val bowler = available[(balls / 2) % available.size]
     return FieldingLineup(bowler, available.filter { it != bowler }.take(3))
 }
+
+fun cricketRunRate(runs: Int, balls: Int): String {
+    require(runs >= 0) { "runs cannot be negative" }
+    require(balls >= 0) { "balls cannot be negative" }
+    if (balls == 0) return "0.0"
+    return String.format(java.util.Locale.US, "%.1f", runs * 6.0 / balls)
+}
