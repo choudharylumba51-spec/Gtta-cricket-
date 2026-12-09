@@ -127,7 +127,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             Column(horizontalAlignment = Alignment.End) {
                 Text("$score/$wickets", color = Color.White, fontWeight = FontWeight.Black, fontSize = 21.sp)
                 Text(if (mode == "bowling") "BOT SCORE" else "YOUR SCORE", color = netMuted, fontSize = 8.sp)
-                Text("$overText OVERS · $balls BALLS", color = netMuted, fontSize = 9.sp)
+                Text("$overText OVERS · $balls BALLS · RR ${cricketRunRate(score, balls)}", color = netMuted, fontSize = 9.sp)
             }
         }
         Spacer(Modifier.height(7.dp))
