@@ -30,7 +30,7 @@ private val netMuted = Color(0xFFA8BEC0)
 private val roster = listOf("Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Manish")
 
 @Composable
-fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", target: Int = 0, innings: Int = 1, onBack: () -> Unit, onMatchFinished: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
+fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", target: Int = 0, innings: Int = 1, isMatch: Boolean = false, onBack: () -> Unit, onMatchFinished: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
     var shot by remember(mode) { mutableStateOf(if (mode == "bowling") "PACE" else "DRIVE") }
     var pull by remember { mutableFloatStateOf(0f) }
     var score by remember { mutableIntStateOf(0) }
@@ -41,6 +41,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var ballProgress by remember { mutableFloatStateOf(0f) }
     var fieldMove by remember { mutableFloatStateOf(0f) }
     var busy by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
     val animatedBall by animateFloatAsState(ballProgress, label = "ballFlight")
     val animatedField by animateFloatAsState(fieldMove, label = "fielderMove")
@@ -125,7 +126,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 
     Column(Modifier.fillMaxSize().background(netBg).padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ BACK", color = netLime) }
+            TextButton(onClick = { if (isMatch) showExitDialog = true else onBack() }) { Text("‹ BACK", color = netLime) }
             Spacer(Modifier.weight(1f))
             Text("GATTA CRICKET", color = Color.White, fontWeight = FontWeight.Black)
             Spacer(Modifier.weight(1f))
@@ -171,6 +172,27 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
                 Text(if (busy) "..." else "SHOT", color = netBg, fontWeight = FontWeight.Black)
             }
         }
+    }
+
+    if (showExitDialog) {
+        AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("मैच छोड़ना चाहते हैं?") },
+            text = { Text("मैच बीच में छोड़ने पर यह मैच अधूरा रहेगा। क्या आप सच में बाहर जाना चाहते हैं?") },
+            confirmButton = {
+                TextButton(onClick = { showExitDialog = false; onBack() }) {
+                    Text("हाँ, मैच छोड़ें")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitDialog = false }) {
+                    Text("नहीं, खेल जारी रखें")
+                }
+            },
+            containerColor = netPanel,
+            titleContentColor = Color.White,
+            textContentColor = netMuted
+        )
     }
 }
 
