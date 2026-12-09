@@ -1,0 +1,7 @@
+name = "gatta-cricket-api"
+main = "src/index.js"
+compatibility_date = "2026-12-09"
+
+[[kv_namespaces]]
+binding = "GATTA_CRICKET_DATA"
+id = "bb3d796069ac4fde9c98801115c1ea16"
