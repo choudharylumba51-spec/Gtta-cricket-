@@ -18,6 +18,8 @@ var batter_right_forearm: MeshInstance3D
 var batter_left_hand: MeshInstance3D
 var batter_right_hand: MeshInstance3D
 var ball: RigidBody3D
+var fielders: Array[Node3D] = []
+var fielder_dive_lock := false
 var score := 0
 var wickets := 0
 var balls_faced := 0
@@ -225,9 +227,10 @@ func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> No
 func _build_players() -> void:
     batter = _player("Selected_Batter", Vector3(0, 0.1, 6.2), Color("#1683bd"), true)
     _player("Bot_Bowler", Vector3(0, 0.1, -6.2), Color("#e15f42"))
-    _player("Fielder_Left", Vector3(-4.4, 0.1, -1.5), Color("#268b72"))
-    _player("Fielder_Right", Vector3(4.4, 0.1, -1.5), Color("#8551b8"))
-    _player("Fielder_Back", Vector3(0, 0.1, -3.5), Color("#d49b35"))
+    fielders.clear()
+    fielders.append(_player("Fielder_Left", Vector3(-4.4, 0.1, -1.5), Color("#268b72")))
+    fielders.append(_player("Fielder_Right", Vector3(4.4, 0.1, -1.5), Color("#8551b8")))
+    fielders.append(_player("Fielder_Back", Vector3(0, 0.1, -3.5), Color("#d49b35")))
 
 func _build_ball() -> void:
     ball = RigidBody3D.new()
@@ -433,6 +436,7 @@ func _process(delta: float) -> void:
             return
 
     if shot_in_progress:
+        _update_fielders(delta)
         shot_age += delta
         shot_peak_height = maxf(shot_peak_height, ball.global_position.y)
         shot_max_distance = maxf(shot_max_distance, Vector2(ball.global_position.x, ball.global_position.z).distance_to(Vector2(0.0, 6.2)))
@@ -468,6 +472,55 @@ func _process(delta: float) -> void:
                 runs = 1
             score += runs
             _finish_ball("%d RUN%s • Based on ball travel" % [runs, "" if runs == 1 else "S"])
+
+func _update_fielders(delta: float) -> void:
+    if fielders.is_empty() or not ball:
+        return
+
+    var ball_ground := Vector3(ball.global_position.x, 0.1, ball.global_position.z)
+    var closest_fielder: Node3D = null
+    var closest_distance := INF
+
+    # Every fielder independently chases the live ball; the nearest one attempts
+    # the pickup/catch while the others converge as backup.
+    for fielder in fielders:
+        var target := ball_ground
+        var offset := fielder.global_position.distance_to(ball_ground)
+        if offset < closest_distance:
+            closest_distance = offset
+            closest_fielder = fielder
+
+        var speed := 4.8 if offset > 2.0 else 3.2
+        fielder.global_position = fielder.global_position.move_toward(target, speed * delta)
+        var direction := ball_ground - fielder.global_position
+        if direction.length() > 0.08:
+            fielder.rotation.y = atan2(direction.x, direction.z)
+
+    if closest_fielder == null:
+        return
+
+    var pickup_distance := closest_fielder.global_position.distance_to(ball_ground)
+    # A reachable airborne ball can be caught; low balls are stopped and gathered.
+    if ball.global_position.y > 0.62 and ball.global_position.y < 2.65 and pickup_distance < 0.9 and ball.linear_velocity.length() < 12.0:
+        ball.freeze = true
+        ball.global_position = ball_ground + Vector3(0, 0.55, 0)
+        wickets += 1
+        _set_message("TAKEN! • FIELDER CATCH")
+        _finish_ball("CAUGHT! WICKET")
+        return
+
+    if ball.global_position.y <= 0.62 and pickup_distance < 0.72:
+        ball.linear_velocity = Vector3.ZERO
+        ball.angular_velocity = Vector3.ZERO
+        var runs := 0
+        if shot_max_distance >= 7.0:
+            runs = 3
+        elif shot_max_distance >= 4.8:
+            runs = 2
+        elif shot_max_distance >= 2.4:
+            runs = 1
+        score += runs
+        _finish_ball("FIELDed • %d RUN%s" % [runs, "" if runs == 1 else "S"])
 
 func _finish_ball(result_text: String) -> void:
     shot_in_progress = false
