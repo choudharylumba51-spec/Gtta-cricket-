@@ -400,15 +400,14 @@ func _animate_gatta_swing(kind: String) -> void:
     swing.tween_property(batter_right_forearm, "rotation_degrees:z", fore_right, 0.13)
     swing.tween_property(batter_left_hand, "position:y", 1.68, 0.13)
     swing.tween_property(batter_right_hand, "position:y", 1.68, 0.13)
-    var recover := create_tween()
-    recover.set_parallel(true)
-    recover.tween_property(board, "rotation_degrees:z", -13.0, 0.24)
-    recover.tween_property(batter_left_arm, "rotation_degrees:z", -18.0, 0.24)
-    recover.tween_property(batter_right_arm, "rotation_degrees:z", 18.0, 0.24)
-    recover.tween_property(batter_left_forearm, "rotation_degrees:z", 0.0, 0.24)
-    recover.tween_property(batter_right_forearm, "rotation_degrees:z", 0.0, 0.24)
-    recover.tween_property(batter_left_hand, "position:y", 1.78, 0.24)
-    recover.tween_property(batter_right_hand, "position:y", 1.78, 0.24)
+    swing.chain().set_parallel(true)
+    swing.tween_property(board, "rotation_degrees:z", -13.0, 0.24)
+    swing.tween_property(batter_left_arm, "rotation_degrees:z", -18.0, 0.24)
+    swing.tween_property(batter_right_arm, "rotation_degrees:z", 18.0, 0.24)
+    swing.tween_property(batter_left_forearm, "rotation_degrees:z", 0.0, 0.24)
+    swing.tween_property(batter_right_forearm, "rotation_degrees:z", 0.0, 0.24)
+    swing.tween_property(batter_left_hand, "position:y", 1.78, 0.24)
+    swing.tween_property(batter_right_hand, "position:y", 1.78, 0.24)
 
 func _reset_ball_position() -> void:
     ball.freeze = true
