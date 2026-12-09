@@ -32,3 +32,11 @@ This is a playable mechanics blockout, not a finished commercial-quality 3D cric
 - Contact with the roof/upper boundary counts as six; side-net contact stops the ball and is not automatically a four.
 - A missed delivery crossing the batter's crease is recorded as a wicket.
 - This is an initial physics-driven prototype; stump collision geometry, realistic spin/seam, fielding and in-device tuning remain.
+
+
+## Basic fielding AI pass
+- Added three active fielder nodes to the live shot loop.
+- Fielders move toward the ball's ground position with simple chase movement and turn toward their target.
+- The nearest fielder can gather a low ball and stop its motion; a reachable airborne ball can be caught for a wicket.
+- A fielded ball resolves a basic 1/2/3 run result from tracked travel distance.
+- This is starter chase/pickup/catch logic only; pathfinding, diving animation, throw-backs, smarter positioning and device tuning remain.
