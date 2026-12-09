@@ -1,6 +1,8 @@
 package com.gattacricket.app
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,8 +47,8 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var busy by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
-    val animatedBall by animateFloatAsState(ballProgress, label = "ballFlight")
-    val animatedField by animateFloatAsState(fieldMove, label = "fielderMove")
+    val animatedBall by animateFloatAsState(ballProgress, animationSpec = tween(durationMillis = 900, easing = LinearEasing), label = "ballFlight")
+    val animatedField by animateFloatAsState(fieldMove, animationSpec = tween(durationMillis = 900, easing = LinearEasing), label = "fielderMove")
 
     BackHandler(enabled = isMatch) {
         if (showExitDialog) showExitDialog = false else showExitDialog = true
@@ -76,7 +78,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 
     LaunchedEffect(busy) {
         if (busy) {
-            delay(650)
+            delay(900)
             val outcome = deliveryOutcome
             balls += 1
             if (outcome < 0) {
@@ -134,7 +136,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             Text(if (mode == "bowling") "BOT BATTER: ${bowler.uppercase()}" else "BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
-        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField, deliveryOutcome,
+        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField, deliveryOutcome, if (mode == "bowling") "DRIVE" else shot,
             onPull = { pull = it }, celebration = celebration,
             modifier = Modifier.weight(1f).fillMaxWidth())
         Spacer(Modifier.height(7.dp))
@@ -184,7 +186,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 @Composable
 private fun NetGroundScene(
     playerName: String, bowler: String, fielders: List<String>, pull: Float,
-    ballProgress: Float, fieldMove: Float, ballOutcome: Int, onPull: (Float) -> Unit,
+    ballProgress: Float, fieldMove: Float, ballOutcome: Int, shotType: String, onPull: (Float) -> Unit,
     celebration: String, modifier: Modifier
 ) {
     val animatedPull by animateFloatAsState(pull, label = "gattaPull")
@@ -255,10 +257,22 @@ private fun NetGroundScene(
             drawCircle(Color(0xFFE8B891), w * .012f, androidx.compose.ui.geometry.Offset(w * .465f, h * .57f + shift))
             drawCircle(Color(0xFFE8B891), w * .012f, androidx.compose.ui.geometry.Offset(w * .535f, h * .57f + shift))
             if (ballProgress > 0f) {
-                val flight = ballFlightPoint(ballProgress, ballOutcome)
+                val flight = ballFlightPoint(ballProgress, ballOutcome, shotType, pull)
                 val bx = w * flight.x
                 val by = h * flight.y
-                drawCircle(Color(0xFFFF4D3D), w * .018f, androidx.compose.ui.geometry.Offset(bx, by))
+                val ballRadius = w * .018f * flight.scale
+                // Short fading trail gives the ball visible speed and direction.
+                val trailStart = ballFlightPoint((ballProgress - .055f).coerceAtLeast(0f), ballOutcome, shotType, pull)
+                val trailMid = ballFlightPoint((ballProgress - .025f).coerceAtLeast(0f), ballOutcome, shotType, pull)
+                drawLine(Color(0xFFFF8B65).copy(alpha = .22f),
+                    androidx.compose.ui.geometry.Offset(w * trailStart.x, h * trailStart.y),
+                    androidx.compose.ui.geometry.Offset(w * trailMid.x, h * trailMid.y), ballRadius * 1.5f)
+                drawLine(Color(0xFFFFB09A).copy(alpha = .48f),
+                    androidx.compose.ui.geometry.Offset(w * trailMid.x, h * trailMid.y),
+                    androidx.compose.ui.geometry.Offset(bx, by), ballRadius)
+                drawCircle(Color(0xFFFF4D3D), ballRadius, androidx.compose.ui.geometry.Offset(bx, by))
+                drawCircle(Color.White.copy(alpha = .65f), ballRadius * .28f,
+                    androidx.compose.ui.geometry.Offset(bx - ballRadius * .25f, by - ballRadius * .25f))
             } else {
                 drawCircle(Color(0xFFE84A3C), w * .012f, androidx.compose.ui.geometry.Offset(w * .5f, h * .39f))
             }
