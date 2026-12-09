@@ -31,7 +31,7 @@ private val roster = listOf("Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Ma
 
 @Composable
 fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", onBack: () -> Unit) {
-    var shot by remember { mutableStateOf("DRIVE") }
+    var shot by remember(mode) { mutableStateOf(if (mode == "bowling") "PACE" else "DRIVE") }
     var pull by remember { mutableFloatStateOf(0f) }
     var score by remember { mutableIntStateOf(0) }
     var wickets by remember { mutableIntStateOf(0) }
@@ -47,6 +47,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     val others = roster.filter { it != playerName }
     val bowler = others[(balls / 2) % others.size]
     val fielders = others.filter { it != bowler }.take(3)
+    val maxWickets = if (format.contains("TEST", true)) 1 else 4
     val maxBalls = when {
         format.contains("1 OVER", true) -> 6
         format.contains("5 OVER", true) -> 30
@@ -57,7 +58,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     val overText = if (mode == "batting" || mode == "match") "${balls / 6}.${balls % 6}" else "${balls / 6}.${balls % 6}"
 
     fun playShot() {
-        if (busy || wickets >= 4 || balls >= maxBalls) return
+        if (busy || wickets >= maxWickets || balls >= maxBalls) return
         busy = true
         celebration = ""
         message = "बॉलर ने गेंद फेंकी..."
@@ -68,7 +69,22 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     LaunchedEffect(busy) {
         if (busy) {
             delay(650)
-            val outcome = when {
+            val outcome = if (mode == "bowling") {
+                val wicketChance = when (shot) {
+                    "YORKER" -> 38
+                    "SWING" -> 30
+                    "BOUNCER" -> 24
+                    else -> 20
+                }
+                if (Random.nextInt(100) < wicketChance) -1
+                else when (Random.nextInt(100)) {
+                    in 0..27 -> 0
+                    in 28..54 -> 1
+                    in 55..72 -> 2
+                    in 73..90 -> 4
+                    else -> 6
+                }
+            } else when {
                 shot == "DEFEND" -> if (Random.nextInt(100) < 78) 0 else 1
                 pull > .68f && Random.nextInt(100) < 18 -> -1
                 shot == "CUT" && pull > .25f -> if (Random.nextInt(100) < 55) 4 else 2
@@ -97,7 +113,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             fieldMove = 0f
             pull = 0f
             busy = false
-            if (wickets >= 4 || balls >= maxBalls) message = "पारी समाप्त — कुल $score रन, $wickets विकेट"
+            if (wickets >= maxWickets || balls >= maxBalls) message = "पारी समाप्त — कुल $score रन, $wickets विकेट"
         }
     }
 
@@ -116,13 +132,14 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text("$score/$wickets", color = Color.White, fontWeight = FontWeight.Black, fontSize = 21.sp)
+                Text(if (mode == "bowling") "BOT SCORE" else "YOUR SCORE", color = netMuted, fontSize = 8.sp)
                 Text("$overText OVERS · $balls BALLS", color = netMuted, fontSize = 9.sp)
             }
         }
         Spacer(Modifier.height(7.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("BATTER: ${playerName.uppercase()}", color = netLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Text("BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(if (mode == "bowling") "BOWLER: ${playerName.uppercase()}" else "BATTER: ${playerName.uppercase()}", color = netLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(if (mode == "bowling") "BOT BATTER: ${bowler.uppercase()}" else "BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
         NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField,
@@ -131,9 +148,9 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         Spacer(Modifier.height(7.dp))
         Text(if (mode == "bowling") "BOWLING CONTROLS · BOT BATTING" else "SHOT CONTROL", color = netLime, fontSize = 11.sp, fontWeight = FontWeight.Black)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            listOf("DEFEND", "DRIVE", "PULL", "CUT").forEach { item ->
+            (if (mode == "bowling") listOf("PACE", "SWING", "YORKER", "BOUNCER") else listOf("DEFEND", "DRIVE", "PULL", "CUT")).forEach { item ->
                 val active = shot == item
-                Surface(onClick = { shot = item; message = "$item चुना गया" }, enabled = !busy && wickets < 4 && balls < maxBalls, modifier = Modifier.weight(1f), color = if (active) netLime else netPanel, shape = RoundedCornerShape(9.dp)) {
+                Surface(onClick = { shot = item; message = "$item चुना गया" }, enabled = !busy && wickets < maxWickets && balls < maxBalls, modifier = Modifier.weight(1f), color = if (active) netLime else netPanel, shape = RoundedCornerShape(9.dp)) {
                     Box(Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
                         Text(item, color = if (active) netBg else Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
