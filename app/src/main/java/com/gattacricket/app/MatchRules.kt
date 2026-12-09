@@ -6,7 +6,9 @@ fun matchTarget(firstInningsRuns: Int): Int = firstInningsRuns + 1
 
 fun matchResult(userBatsFirst: Boolean, firstInningsRuns: Int, secondInningsRuns: Int): String {
     val target = matchTarget(firstInningsRuns)
-    val userWon = if (userBatsFirst) secondInningsRuns < target else secondInningsRuns >= target
+    val tied = secondInningsRuns == firstInningsRuns
+    if (tied) return "tied"
+    val userWon = if (userBatsFirst) secondInningsRuns < firstInningsRuns else secondInningsRuns > firstInningsRuns
     return if (userWon) "won" else "lost"
 }
 
