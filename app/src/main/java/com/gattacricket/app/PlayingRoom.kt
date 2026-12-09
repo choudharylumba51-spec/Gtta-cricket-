@@ -41,6 +41,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var celebration by remember { mutableStateOf("") }
     var ballProgress by remember { mutableFloatStateOf(0f) }
     var fieldMove by remember { mutableFloatStateOf(0f) }
+    var deliveryOutcome by remember { mutableIntStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
@@ -65,6 +66,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 
     fun playShot() {
         if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls || (target > 0 && score >= target)) return
+        deliveryOutcome = if (mode == "bowling") resolveBowlingDelivery(shot, Random.nextInt(100)) else resolveBattingShot(shot, pull, Random.nextInt(100))
         busy = true
         celebration = ""
         message = "बॉलर ने गेंद फेंकी..."
@@ -75,11 +77,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     LaunchedEffect(busy) {
         if (busy) {
             delay(650)
-            val outcome = if (mode == "bowling") {
-                resolveBowlingDelivery(shot, Random.nextInt(100))
-            } else {
-                resolveBattingShot(shot, pull, Random.nextInt(100))
-            }
+            val outcome = deliveryOutcome
             balls += 1
             if (outcome < 0) {
                 wickets += 1
@@ -136,7 +134,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             Text(if (mode == "bowling") "BOT BATTER: ${bowler.uppercase()}" else "BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
-        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField,
+        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField, deliveryOutcome,
             onPull = { pull = it }, celebration = celebration,
             modifier = Modifier.weight(1f).fillMaxWidth())
         Spacer(Modifier.height(7.dp))
@@ -186,7 +184,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 @Composable
 private fun NetGroundScene(
     playerName: String, bowler: String, fielders: List<String>, pull: Float,
-    ballProgress: Float, fieldMove: Float, onPull: (Float) -> Unit,
+    ballProgress: Float, fieldMove: Float, ballOutcome: Int, onPull: (Float) -> Unit,
     celebration: String, modifier: Modifier
 ) {
     val animatedPull by animateFloatAsState(pull, label = "gattaPull")
@@ -233,9 +231,10 @@ private fun NetGroundScene(
             // Exactly three fielders, animated toward the ball
             val spots = listOf(.22f to .43f, .78f to .43f, .50f to .53f)
             spots.forEachIndexed { i, p ->
-                val sway = fieldMove * (if (i == 0) .055f else if (i == 1) -.055f else .025f)
+                val chaseX = when (ballOutcome) { 4 -> .78f; 6 -> .70f; 3 -> .28f; 2 -> .62f; 1 -> .42f; -1 -> .50f; else -> .50f }
+                val sway = fieldMove * (chaseX - p.first) * .42f
                 val x = w * (p.first + sway)
-                val y = h * (p.second - fieldMove * .035f)
+                val y = h * (p.second + fieldMove * .055f)
                 drawCircle(Color(0xFFE7B68D), w * .014f, androidx.compose.ui.geometry.Offset(x, y))
                 drawRoundRect(if (i % 2 == 0) Color(0xFFE6A33E) else Color(0xFF39A184),
                     androidx.compose.ui.geometry.Offset(x - w * .012f, y + h * .018f),
@@ -256,8 +255,9 @@ private fun NetGroundScene(
             drawCircle(Color(0xFFE8B891), w * .012f, androidx.compose.ui.geometry.Offset(w * .465f, h * .57f + shift))
             drawCircle(Color(0xFFE8B891), w * .012f, androidx.compose.ui.geometry.Offset(w * .535f, h * .57f + shift))
             if (ballProgress > 0f) {
-                val bx = w * (.50f + (ballProgress - .5f) * .48f)
-                val by = h * (.39f - ballProgress * .25f)
+                val flight = ballFlightPoint(ballProgress, ballOutcome)
+                val bx = w * flight.x
+                val by = h * flight.y
                 drawCircle(Color(0xFFFF4D3D), w * .018f, androidx.compose.ui.geometry.Offset(bx, by))
             } else {
                 drawCircle(Color(0xFFE84A3C), w * .012f, androidx.compose.ui.geometry.Offset(w * .5f, h * .39f))
