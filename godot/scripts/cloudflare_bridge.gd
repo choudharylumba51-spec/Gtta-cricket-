@@ -28,6 +28,8 @@ func ensure_guest(player_name: String = "Player") -> void:
         _enqueue("/api/auth/guest", HTTPClient.METHOD_POST, {"name": player_name}, false, "guest")
 
 func save_character(character_name: String, save_forever: bool) -> void:
+    if not save_forever:
+        return
     var id := character_name.to_lower()
     if not ["kanvraj", "hitesh", "ramesh", "junja", "jeetu", "manish"].has(id):
         return
