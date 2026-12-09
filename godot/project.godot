@@ -15,3 +15,6 @@ renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.035, 0.075, 0.08, 1)
+
+[autoload]
+CloudBridge="*res://scripts/cloudflare_bridge.gd"
