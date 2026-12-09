@@ -218,6 +218,8 @@ private fun NetGroundScene(
 ) {
     val animatedPull by animateFloatAsState(pull, label = "gattaPull")
     val primaryFielder = primaryFielderIndex(ballOutcome, shotType)
+    val batterPalette = characterPalette(characterIndex(playerName))
+    val bowlerPalette = characterPalette(characterIndex(bowler))
     Box(modifier.clip(RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF45636A), RoundedCornerShape(18.dp))) {
         Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
             var dragDistance = 0f
@@ -257,7 +259,7 @@ private fun NetGroundScene(
             // Far wicket and one bot bowler
             for (i in -1..1) drawLine(Color(0xFFFFE8B7), androidx.compose.ui.geometry.Offset(w * .5f + i * w * .018f, h * .30f), androidx.compose.ui.geometry.Offset(w * .5f + i * w * .018f, h * .235f), 3f)
             drawCircle(Color(0xFFE8B891), w * .022f, androidx.compose.ui.geometry.Offset(w * .5f, h * .16f))
-            drawRoundRect(Color(0xFF2679B6), androidx.compose.ui.geometry.Offset(w * .46f, h * .185f), androidx.compose.ui.geometry.Size(w * .08f, h * .105f), androidx.compose.ui.geometry.CornerRadius(9f))
+            drawRoundRect(bowlerPalette.jersey, androidx.compose.ui.geometry.Offset(w * .46f, h * .185f), androidx.compose.ui.geometry.Size(w * .08f, h * .105f), androidx.compose.ui.geometry.CornerRadius(9f))
             // Three fielders with distinct chase, stop, dive and catch animation.
             val spots = listOf(.22f to .43f, .78f to .43f, .50f to .53f)
             spots.forEachIndexed { i, home ->
@@ -274,7 +276,7 @@ private fun NetGroundScene(
                     drawCircle(Color(0xFFE7B68D), w * .014f,
                         androidx.compose.ui.geometry.Offset(x, y))
                     drawRoundRect(
-                        if (i % 2 == 0) Color(0xFFE6A33E) else Color(0xFF39A184),
+                        characterPalette(characterIndex(fielders.getOrNull(i).orEmpty())).jersey,
                         androidx.compose.ui.geometry.Offset(x - bodyWidth / 2f, y + h * .018f),
                         androidx.compose.ui.geometry.Size(bodyWidth, bodyHeight),
                         androidx.compose.ui.geometry.CornerRadius(7f)
@@ -305,7 +307,7 @@ private fun NetGroundScene(
             }
             // Batter and jersey
             drawCircle(Color(0xFFE8B891), w * .030f, androidx.compose.ui.geometry.Offset(w * .5f, h * .72f))
-            drawRoundRect(Color(0xFF1D79AD), androidx.compose.ui.geometry.Offset(w * .455f, h * .75f), androidx.compose.ui.geometry.Size(w * .09f, h * .13f), androidx.compose.ui.geometry.CornerRadius(10f))
+            drawRoundRect(batterPalette.jersey, androidx.compose.ui.geometry.Offset(w * .455f, h * .75f), androidx.compose.ui.geometry.Size(w * .09f, h * .13f), androidx.compose.ui.geometry.CornerRadius(10f))
             drawLine(Color(0xFFE8B891), androidx.compose.ui.geometry.Offset(w * .46f, h * .77f), androidx.compose.ui.geometry.Offset(w * .40f, h * .69f), 7f)
             drawLine(Color(0xFFE8B891), androidx.compose.ui.geometry.Offset(w * .54f, h * .77f), androidx.compose.ui.geometry.Offset(w * .60f, h * .69f), 7f)
             drawLine(Color(0xFF202C38), androidx.compose.ui.geometry.Offset(w * .475f, h * .87f), androidx.compose.ui.geometry.Offset(w * .45f, h * .98f), 9f)
