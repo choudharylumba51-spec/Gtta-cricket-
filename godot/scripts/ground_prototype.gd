@@ -144,15 +144,68 @@ func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> No
     var p := Node3D.new()
     p.name = name
     p.position = pos
+    # Face each player toward the centre of the practice pitch.
+    if pos.z < 0.0:
+        p.rotation.y = PI
     add_child(p)
-    _capsule(p, "Body", 0.34, 1.35, Vector3(0, 1.0, 0), shirt)
-    _sphere(p, "Head", 0.25, Vector3(0, 1.95, 0), Color("#c98f68"))
-    _box(p, "LeftLeg", Vector3(0.16, 0.72, 0.18), Vector3(-0.17, 0.35, 0), Color("#202c35"))
-    _box(p, "RightLeg", Vector3(0.16, 0.72, 0.18), Vector3(0.17, 0.35, 0), Color("#202c35"))
+
+    var skin := Color("#b87955")
+    var dark := Color("#202630")
+    var trim := Color("#f2f0e8")
+    var facing := -1.0
+
+    # Tailored, stylised human silhouette: torso, waist and neck.
+    _capsule(p, "Jersey_Torso", 0.34, 1.18, Vector3(0, 1.20, 0), shirt)
+    _box(p, "Jersey_Waist", Vector3(0.55, 0.25, 0.34), Vector3(0, 0.70, 0), shirt.darkened(0.12))
+    _capsule(p, "Neck", 0.105, 0.25, Vector3(0, 1.83, 0), skin)
+    _sphere(p, "Head", 0.255, Vector3(0, 2.08, 0), skin)
+
+    # Hair cap and side locks give the head a readable profile.
+    _sphere(p, "Hair_Cap", 0.258, Vector3(0, 2.20, 0.025), Color("#202027"))
+    _box(p, "Hair_Front", Vector3(0.34, 0.09, 0.16), Vector3(0, 2.24, -0.17), Color("#202027"))
+    _capsule(p, "Hair_Left", 0.065, 0.22, Vector3(-0.235, 2.08, 0.015), Color("#202027"))
+    _capsule(p, "Hair_Right", 0.065, 0.22, Vector3(0.235, 2.08, 0.015), Color("#202027"))
+
+    # Eyes, brows, nose and a subtle smile are placed on the front (-Z) face.
+    for eye_x in [-0.085, 0.085]:
+        _sphere(p, "Eye", 0.025, Vector3(eye_x, 2.105, -0.235), Color("#211b18"))
+        _box(p, "Eyebrow", Vector3(0.075, 0.018, 0.025), Vector3(eye_x, 2.155, -0.235), Color("#33231d"))
+    _sphere(p, "Nose", 0.035, Vector3(0, 2.045, -0.265), skin.lightened(0.12))
+    _box(p, "Smile", Vector3(0.085, 0.014, 0.018), Vector3(0, 1.985, -0.247), Color("#633b35"))
+
+    # Articulated-looking arms and legs built from rounded segments.
+    var left_arm := _capsule(p, "Left_Upper_Arm", 0.115, 0.66, Vector3(-0.39, 1.38, -0.015), skin)
+    left_arm.rotation_degrees.z = -18
+    var right_arm := _capsule(p, "Right_Upper_Arm", 0.115, 0.66, Vector3(0.39, 1.38, -0.015), skin)
+    right_arm.rotation_degrees.z = 18
+    _capsule(p, "Left_Forearm", 0.095, 0.56, Vector3(-0.48, 1.02, -0.10), skin)
+    _capsule(p, "Right_Forearm", 0.095, 0.56, Vector3(0.48, 1.02, -0.10), skin)
+
+    _capsule(p, "Left_Thigh", 0.13, 0.60, Vector3(-0.17, 0.47, 0), dark)
+    _capsule(p, "Right_Thigh", 0.13, 0.60, Vector3(0.17, 0.47, 0), dark)
+    _box(p, "Left_Shoe", Vector3(0.23, 0.13, 0.38), Vector3(-0.17, 0.10, -0.055), dark.lightened(0.12))
+    _box(p, "Right_Shoe", Vector3(0.23, 0.13, 0.38), Vector3(0.17, 0.10, -0.055), dark.lightened(0.12))
+
+    # Jersey piping and a visible player label.
+    _box(p, "Jersey_Stripe", Vector3(0.045, 0.88, 0.018), Vector3(0, 1.22, -0.345), trim)
+    var name_tag := Label3D.new()
+    name_tag.name = "Jersey_Name"
+    name_tag.text = "GATTA" if is_batter else name.replace("_", " ").to_upper()
+    name_tag.font_size = 24
+    name_tag.pixel_size = 0.004
+    name_tag.position = Vector3(0, 1.42, -0.36)
+    name_tag.modulate = Color.WHITE
+    p.add_child(name_tag)
+
     if is_batter:
+        # Two visible hands sit near the upper corners of the rectangular board.
         board = _box(p, "RECTANGULAR_GATTA_BOARD", Vector3(0.72, 1.58, 0.13), Vector3(0.48, 1.15, -0.46), Color("#c79b62"))
         board.rotation_degrees = Vector3(-10, 0, -13)
         _box(p, "Board_Rim", Vector3(0.80, 1.66, 0.075), Vector3(0.48, 1.15, -0.53), Color("#684a2f"))
+        _sphere(p, "Left_Grip_Hand", 0.105, Vector3(0.13, 1.78, -0.50), skin)
+        _sphere(p, "Right_Grip_Hand", 0.105, Vector3(0.82, 1.78, -0.50), skin)
+        _box(p, "Left_Glove_Cuff", Vector3(0.20, 0.12, 0.16), Vector3(0.13, 1.68, -0.48), Color("#eee8d9"))
+        _box(p, "Right_Glove_Cuff", Vector3(0.20, 0.12, 0.16), Vector3(0.82, 1.68, -0.48), Color("#eee8d9"))
     return p
 
 func _build_players() -> void:
