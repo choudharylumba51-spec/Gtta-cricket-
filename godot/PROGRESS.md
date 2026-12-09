@@ -40,3 +40,11 @@ This is a playable mechanics blockout, not a finished commercial-quality 3D cric
 - The nearest fielder can gather a low ball and stop its motion; a reachable airborne ball can be caught for a wicket.
 - A fielded ball resolves a basic 1/2/3 run result from tracked travel distance.
 - This is starter chase/pickup/catch logic only; pathfinding, diving animation, throw-backs, smarter positioning and device tuning remain.
+
+
+## First gameplay-mode framework pass
+- Added BAT, BOWL MODE and MATCH mode selectors, plus a DELIVER control.
+- Batting mode keeps the player in control of shot selection after a delivery.
+- Bowling mode makes the bot respond with an automatic batting shot while the user delivers.
+- Match mode transitions from the player's first innings to a bot chase with a target, and can end early when the target is reached.
+- The current prototype uses a fixed six-ball over and one-wicket innings rule. Overs selection, toss, realistic opponent decision-making, full extras/rules and visual role/camera changes are still outstanding.
