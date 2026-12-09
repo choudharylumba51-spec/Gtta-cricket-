@@ -89,3 +89,15 @@ fun ballFlightPoint(
     val scale = (.52f + y * .92f).coerceIn(.55f, 1.25f)
     return BallFlightPoint(x.coerceIn(.08f, .92f), y.coerceIn(.04f, .82f), scale)
 }
+
+/**
+ * Ball approaching the batter from the bowler's end before contact.
+ * Progress is clamped so the animation remains stable at its endpoints.
+ */
+fun incomingBallPoint(progress: Float): BallFlightPoint {
+    val p = progress.coerceIn(0f, 1f)
+    val x = .50f + .018f * sin(Math.PI.toFloat() * p)
+    val y = .36f + .34f * p
+    val scale = .58f + .55f * p
+    return BallFlightPoint(x, y, scale)
+}
