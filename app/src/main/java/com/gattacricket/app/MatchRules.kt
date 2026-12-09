@@ -25,3 +25,13 @@ fun cricketOvers(balls: Int): String {
     require(balls >= 0) { "balls cannot be negative" }
     return "${balls / 6}.${balls % 6}"
 }
+
+data class FieldingLineup(val bowler: String, val fielders: List<String>)
+
+fun selectFieldingLineup(roster: List<String>, playerName: String, balls: Int): FieldingLineup {
+    require(balls >= 0) { "balls cannot be negative" }
+    val available = roster.filter { it != playerName }.distinct()
+    require(available.size >= 4) { "at least four other players are required" }
+    val bowler = available[(balls / 2) % available.size]
+    return FieldingLineup(bowler, available.filter { it != bowler }.take(3))
+}
