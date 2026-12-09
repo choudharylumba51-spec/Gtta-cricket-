@@ -72,3 +72,9 @@ This is a playable mechanics blockout, not a finished commercial-quality 3D cric
 - "This Time Only" no longer writes the selected character to Cloudflare; "Save Forever" remains local + cloud.
 - On a fresh install, a previously saved Cloudflare character is applied when there is no local saved character.
 - Still requires a successful Android export and on-device play/network testing; the gameplay is a prototype, not final simulation.
+
+
+## Cloud leaderboard display
+- Added a game HUD button to fetch the total leaderboard from the Cloudflare Worker.
+- The game displays rank, character name, total runs and wickets returned by the public leaderboard endpoint.
+- Cloudflare Worker now accepts per-match character attribution, while "This Time Only" leaves the saved character preference unchanged.
