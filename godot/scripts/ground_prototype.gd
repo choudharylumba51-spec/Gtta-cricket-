@@ -57,6 +57,7 @@ func _ready() -> void:
     _build_hud()
     CloudBridge.cloud_status.connect(_on_cloud_status)
     CloudBridge.profile_loaded.connect(_on_cloud_profile_loaded)
+    CloudBridge.leaderboard_loaded.connect(_on_leaderboard_loaded)
     CloudBridge.ensure_guest(selected_character)
     _set_message("BATTING MODE • Tap DELIVER, then choose a shot")
 
@@ -315,6 +316,10 @@ func _build_hud() -> void:
     temporary_character_button.text = "THIS TIME"
     temporary_character_button.pressed.connect(_use_character_this_time)
     character_row.add_child(temporary_character_button)
+    var leaderboard_button := Button.new()
+    leaderboard_button.text = "LEADERBOARD"
+    leaderboard_button.pressed.connect(CloudBridge.fetch_leaderboard)
+    character_row.add_child(leaderboard_button)
     _load_saved_character()
     var format_row := HBoxContainer.new()
     column.add_child(format_row)
@@ -399,6 +404,18 @@ func _load_saved_character() -> void:
             selected_character = saved_name
             character_picker.select(saved_index)
     _apply_selected_character()
+
+func _on_leaderboard_loaded(players: Array) -> void:
+    var lines: Array[String] = ["CLOUD LEADERBOARD • TOTAL"]
+    for player in players:
+        if player is Dictionary:
+            lines.append("%s. %s • %d runs • %d wickets" % [
+                str(player.get("rank", "-")),
+                str(player.get("characterName", "Player")),
+                int(player.get("runs", 0)),
+                int(player.get("wickets", 0))
+            ])
+    _set_message("\n".join(lines))
 
 func _on_cloud_profile_loaded(profile: Dictionary) -> void:
     var local_config := ConfigFile.new()
