@@ -22,6 +22,10 @@ var score := 0
 var wickets := 0
 var balls_faced := 0
 var ball_live := false
+var shot_in_progress := false
+var shot_age := 0.0
+var shot_peak_height := 0.0
+var shot_max_distance := 0.0
 var innings_over := false
 var score_label: Label
 var message_label: Label
@@ -342,30 +346,13 @@ func _play_shot(kind: String) -> void:
             lift = 2.2
     ball.linear_velocity = Vector3(lateral, lift, forward)
     _animate_gatta_swing(kind)
-    var outcome := randi_range(0, 100)
-    if outcome < 8:
-        wickets += 1
-        _set_message("BOWLED! WICKET • %s" % kind)
-    elif outcome < 32:
-        score += 1
-        _set_message("1 RUN • %s" % kind)
-    elif outcome < 53:
-        score += 2
-        _set_message("2 RUNS • %s" % kind)
-    elif outcome < 76:
-        score += 4
-        _set_message("FOUR! • %s" % kind)
-    else:
-        score += 6
-        _set_message("SIX! • %s" % kind)
-    _refresh_score()
+    # Let rigid-body motion decide the outcome; no random run assignment.
     ball_live = false
-    if balls_faced >= 6 or wickets >= 1:
-        innings_over = true
-        _set_message("INNINGS COMPLETE • %d/%d in %d balls • RESET to play again" % [score, wickets, balls_faced])
-        return
-    await get_tree().create_timer(1.5).timeout
-    _reset_ball_position()
+    shot_in_progress = true
+    shot_age = 0.0
+    shot_peak_height = ball.global_position.y
+    shot_max_distance = 0.0
+    _set_message("SHOT IN PLAY • Ball physics deciding runs...")
 
 
 func _animate_gatta_swing(kind: String) -> void:
@@ -420,32 +407,75 @@ func _reset_innings() -> void:
     wickets = 0
     balls_faced = 0
     ball_live = false
+    shot_in_progress = false
+    shot_age = 0.0
     innings_over = false
     _reset_ball_position()
     _refresh_score()
     _set_message("INNINGS RESET • Tap BOWL")
 
-func _process(_delta: float) -> void:
-    if not ball or ball.freeze or not ball_live:
+func _process(delta: float) -> void:
+    if not ball or ball.freeze:
         return
-    if ball.global_position.z > 6.8:
-        wickets += 1
-        balls_faced += 1
-        ball_live = false
-        _refresh_score()
-        if wickets >= 1 or balls_faced >= 6:
-            innings_over = true
-            _set_message("MISSED • WICKET • INNINGS COMPLETE • RESET to replay")
-        else:
-            _set_message("MISSED • WICKET • Next ball ready")
-            await get_tree().create_timer(1.2).timeout
-            _reset_ball_position()
+
+    if ball_live:
+        # A delivery passing the batter's crease without a shot hits the stumps.
+        if ball.global_position.z > 6.72:
+            wickets += 1
+            balls_faced += 1
+            ball_live = false
+            _refresh_score()
+            _finish_ball("MISSED • WICKET")
+            return
+        if ball.global_position.y < -0.3 or ball.global_position.z < -10.0 or abs(ball.global_position.x) > 9.0:
+            ball_live = false
+            _finish_ball("WIDE / DEAD BALL")
+            return
+
+    if shot_in_progress:
+        shot_age += delta
+        shot_peak_height = maxf(shot_peak_height, ball.global_position.y)
+        shot_max_distance = maxf(shot_max_distance, Vector2(ball.global_position.x, ball.global_position.z).distance_to(Vector2(0.0, 6.2)))
+
+        # Front net boundary: a grounded ball is four; an airborne ball is six.
+        if ball.global_position.z <= -8.45:
+            if ball.global_position.y > 0.55 or shot_peak_height > 2.15:
+                score += 6
+                _finish_ball("SIX! • Cleared the front boundary")
+            else:
+                score += 4
+                _finish_ball("FOUR! • Reached the front boundary")
+            return
+
+        # Roof contact/upper boundary counts as six in this small covered net.
+        if ball.global_position.y >= 4.72:
+            score += 6
+            _finish_ball("SIX! • Hit the roof boundary")
+            return
+
+        # Side net contact stops the ball; it is not automatically a boundary.
+        if abs(ball.global_position.x) >= 7.35:
+            ball.linear_velocity = Vector3.ZERO
+
+        # Resolve a running score from actual travel distance after the ball slows.
+        if (ball.linear_velocity.length() < 0.65 and shot_age > 0.65) or shot_age > 8.0 or ball.global_position.y < -0.25:
+            var runs := 0
+            if shot_max_distance >= 7.0:
+                runs = 3
+            elif shot_max_distance >= 4.8:
+                runs = 2
+            elif shot_max_distance >= 2.4:
+                runs = 1
+            score += runs
+            _finish_ball("%d RUN%s • Based on ball travel" % [runs, "" if runs == 1 else "S"])
+
+func _finish_ball(result_text: String) -> void:
+    shot_in_progress = false
+    ball_live = false
+    _refresh_score()
+    if wickets >= 1 or balls_faced >= 6:
+        innings_over = true
+        _set_message("%s • INNINGS COMPLETE • %d/%d in %d balls • RESET" % [result_text, score, wickets, balls_faced])
         return
-    if ball.global_position.y < -0.3 or ball.global_position.z < -10.0 or abs(ball.global_position.x) > 9.0:
-        ball_live = false
-        if balls_faced >= 6:
-            innings_over = true
-            _set_message("OVER COMPLETE • %d/%d • RESET to replay" % [score, wickets])
-        else:
-            _set_message("BALL DEAD • Tap BOWL for next delivery")
-            _reset_ball_position()
+    _set_message("%s • Tap BOWL for next ball" % result_text)
+    _reset_ball_position()
