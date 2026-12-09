@@ -11,6 +11,12 @@ const BALL_RED := Color("#d94343")
 
 var batter: Node3D
 var board: MeshInstance3D
+var batter_left_arm: MeshInstance3D
+var batter_right_arm: MeshInstance3D
+var batter_left_forearm: MeshInstance3D
+var batter_right_forearm: MeshInstance3D
+var batter_left_hand: MeshInstance3D
+var batter_right_hand: MeshInstance3D
 var ball: RigidBody3D
 var score := 0
 var wickets := 0
@@ -152,7 +158,6 @@ func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> No
     var skin := Color("#b87955")
     var dark := Color("#202630")
     var trim := Color("#f2f0e8")
-    var facing := -1.0
 
     # Tailored, stylised human silhouette: torso, waist and neck.
     _capsule(p, "Jersey_Torso", 0.34, 1.18, Vector3(0, 1.20, 0), shirt)
@@ -178,8 +183,13 @@ func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> No
     left_arm.rotation_degrees.z = -18
     var right_arm := _capsule(p, "Right_Upper_Arm", 0.115, 0.66, Vector3(0.39, 1.38, -0.015), skin)
     right_arm.rotation_degrees.z = 18
-    _capsule(p, "Left_Forearm", 0.095, 0.56, Vector3(-0.48, 1.02, -0.10), skin)
-    _capsule(p, "Right_Forearm", 0.095, 0.56, Vector3(0.48, 1.02, -0.10), skin)
+    var left_forearm := _capsule(p, "Left_Forearm", 0.095, 0.56, Vector3(-0.48, 1.02, -0.10), skin)
+    var right_forearm := _capsule(p, "Right_Forearm", 0.095, 0.56, Vector3(0.48, 1.02, -0.10), skin)
+    if is_batter:
+        batter_left_arm = left_arm
+        batter_right_arm = right_arm
+        batter_left_forearm = left_forearm
+        batter_right_forearm = right_forearm
 
     _capsule(p, "Left_Thigh", 0.13, 0.60, Vector3(-0.17, 0.47, 0), dark)
     _capsule(p, "Right_Thigh", 0.13, 0.60, Vector3(0.17, 0.47, 0), dark)
@@ -202,8 +212,8 @@ func _player(name: String, pos: Vector3, shirt: Color, is_batter := false) -> No
         board = _box(p, "RECTANGULAR_GATTA_BOARD", Vector3(0.72, 1.58, 0.13), Vector3(0.48, 1.15, -0.46), Color("#c79b62"))
         board.rotation_degrees = Vector3(-10, 0, -13)
         _box(p, "Board_Rim", Vector3(0.80, 1.66, 0.075), Vector3(0.48, 1.15, -0.53), Color("#684a2f"))
-        _sphere(p, "Left_Grip_Hand", 0.105, Vector3(0.13, 1.78, -0.50), skin)
-        _sphere(p, "Right_Grip_Hand", 0.105, Vector3(0.82, 1.78, -0.50), skin)
+        batter_left_hand = _sphere(p, "Left_Grip_Hand", 0.105, Vector3(0.13, 1.78, -0.50), skin)
+        batter_right_hand = _sphere(p, "Right_Grip_Hand", 0.105, Vector3(0.82, 1.78, -0.50), skin)
         _box(p, "Left_Glove_Cuff", Vector3(0.20, 0.12, 0.16), Vector3(0.13, 1.68, -0.48), Color("#eee8d9"))
         _box(p, "Right_Glove_Cuff", Vector3(0.20, 0.12, 0.16), Vector3(0.82, 1.68, -0.48), Color("#eee8d9"))
     return p
@@ -331,9 +341,7 @@ func _play_shot(kind: String) -> void:
             lateral = -5.0
             lift = 2.2
     ball.linear_velocity = Vector3(lateral, lift, forward)
-    var tween := create_tween()
-    tween.tween_property(board, "rotation_degrees:z", -48.0, 0.12)
-    tween.tween_property(board, "rotation_degrees:z", -13.0, 0.28)
+    _animate_gatta_swing(kind)
     var outcome := randi_range(0, 100)
     if outcome < 8:
         wickets += 1
@@ -358,6 +366,49 @@ func _play_shot(kind: String) -> void:
         return
     await get_tree().create_timer(1.5).timeout
     _reset_ball_position()
+
+
+func _animate_gatta_swing(kind: String) -> void:
+    # Animate both arms and the rectangular board as one coordinated swing.
+    var board_tilt := -48.0
+    var arm_left := -42.0
+    var arm_right := 38.0
+    var fore_left := 32.0
+    var fore_right := -30.0
+    match kind:
+        "DEFEND":
+            board_tilt = -28.0
+            arm_left = -28.0
+            arm_right = 25.0
+            fore_left = 20.0
+            fore_right = -18.0
+        "PULL":
+            board_tilt = -62.0
+            arm_left = -52.0
+            arm_right = 48.0
+        "CUT":
+            board_tilt = -38.0
+            arm_left = -34.0
+            arm_right = 30.0
+
+    var swing := create_tween()
+    swing.set_parallel(true)
+    swing.tween_property(board, "rotation_degrees:z", board_tilt, 0.13)
+    swing.tween_property(batter_left_arm, "rotation_degrees:z", arm_left, 0.13)
+    swing.tween_property(batter_right_arm, "rotation_degrees:z", arm_right, 0.13)
+    swing.tween_property(batter_left_forearm, "rotation_degrees:z", fore_left, 0.13)
+    swing.tween_property(batter_right_forearm, "rotation_degrees:z", fore_right, 0.13)
+    swing.tween_property(batter_left_hand, "position:y", 1.68, 0.13)
+    swing.tween_property(batter_right_hand, "position:y", 1.68, 0.13)
+    var recover := create_tween()
+    recover.set_parallel(true)
+    recover.tween_property(board, "rotation_degrees:z", -13.0, 0.24)
+    recover.tween_property(batter_left_arm, "rotation_degrees:z", -18.0, 0.24)
+    recover.tween_property(batter_right_arm, "rotation_degrees:z", 18.0, 0.24)
+    recover.tween_property(batter_left_forearm, "rotation_degrees:z", 0.0, 0.24)
+    recover.tween_property(batter_right_forearm, "rotation_degrees:z", 0.0, 0.24)
+    recover.tween_property(batter_left_hand, "position:y", 1.78, 0.24)
+    recover.tween_property(batter_right_hand, "position:y", 1.78, 0.24)
 
 func _reset_ball_position() -> void:
     ball.freeze = true
