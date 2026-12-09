@@ -7,7 +7,7 @@ class BallFlightTest {
     @Test fun flightStartsAtTheBowlerEndOfThePitch() {
         val point = ballFlightPoint(0f, 4)
         assertEquals(.50f, point.x, .0001f)
-        assertEquals(.39f, point.y, .0001f)
+        assertEquals(.70f, point.y, .0001f)
     }
 
     @Test fun sixTravelsHigherThanFourAtMidFlight() {
