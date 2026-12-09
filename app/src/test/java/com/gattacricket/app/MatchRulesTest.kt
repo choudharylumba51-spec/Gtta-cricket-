@@ -12,8 +12,12 @@ class MatchRulesTest {
         assertEquals("won", matchResult(true, 100, 99))
     }
 
+    @Test fun battingFirstWinsWhenChaserScoresExactlyOneShortOfTarget() {
+        assertEquals("won", matchResult(true, 100, 100))
+    }
+
     @Test fun battingFirstLosesWhenChaserReachesTarget() {
-        assertEquals("lost", matchResult(true, 100, 100))
+        assertEquals("lost", matchResult(true, 100, 101))
     }
 
     @Test fun chasingWinsAtTarget() {
