@@ -23,3 +23,12 @@
 - Android export templates, signing, APK build and physical-device testing.
 
 This is a playable mechanics blockout, not a finished commercial-quality 3D cricket game. Do not distribute it as a finished APK.
+
+
+## Physics-based ball outcome pass
+- Removed random run/wicket/4/6 assignment after a shot; the ball's RigidBody3D motion now determines the result.
+- Tracks actual travel distance and peak height to resolve 1/2/3 runs after the ball slows.
+- A ball crossing the front boundary on the ground is four; an airborne ball crossing it is six.
+- Contact with the roof/upper boundary counts as six; side-net contact stops the ball and is not automatically a four.
+- A missed delivery crossing the batter's crease is recorded as a wicket.
+- This is an initial physics-driven prototype; stump collision geometry, realistic spin/seam, fielding and in-device tuning remain.
