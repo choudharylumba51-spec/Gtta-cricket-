@@ -44,7 +44,6 @@ class MatchRulesTest {
         assertEquals("match-5-over", matchFormatId("5 OVERS"))
         assertEquals("match-test", matchFormatId("TEST"))
     }
-}
 
     @Test fun overNotationUsesSixBallOvers() {
         assertEquals("0.0", cricketOvers(0))
@@ -57,3 +56,34 @@ class MatchRulesTest {
     fun overNotationRejectsNegativeBalls() {
         cricketOvers(-1)
     }
+
+    @Test fun fieldingLineupHasOneRotatingBowlerAndThreeDistinctFielders() {
+        val roster = listOf("Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Manish")
+        val first = selectFieldingLineup(roster, "Kanvraj", 0)
+        val nextBall = selectFieldingLineup(roster, "Kanvraj", 1)
+        val nextOverPair = selectFieldingLineup(roster, "Kanvraj", 2)
+        assertEquals(first.bowler, nextBall.bowler)
+        assertEquals(3, first.fielders.size)
+        assertEquals(3, first.fielders.distinct().size)
+        assertEquals(false, first.fielders.contains("Kanvraj"))
+        assertEquals(false, first.fielders.contains(first.bowler))
+        assertEquals(false, first.bowler == nextOverPair.bowler)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun fieldingLineupRejectsNegativeBallCount() {
+        selectFieldingLineup(listOf("A", "B", "C", "D", "E"), "A", -1)
+    }
+
+    @Test fun runRateUsesSixBallOverBasis() {
+        assertEquals("0.0", cricketRunRate(0, 0))
+        assertEquals("6.0", cricketRunRate(6, 6))
+        assertEquals("9.0", cricketRunRate(9, 6))
+        assertEquals("7.5", cricketRunRate(15, 12))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun runRateRejectsNegativeRuns() {
+        cricketRunRate(-1, 6)
+    }
+}
