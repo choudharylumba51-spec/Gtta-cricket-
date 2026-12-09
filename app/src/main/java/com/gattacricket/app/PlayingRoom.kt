@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -159,12 +160,15 @@ private fun NetGroundScene(
     val animatedPull by animateFloatAsState(pull, label = "gattaPull")
     Box(modifier.clip(RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF45636A), RoundedCornerShape(18.dp))) {
         Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
+            var dragDistance = 0f
             detectDragGestures(
-                onDragEnd = { onPull(0f) },
-                onDragCancel = { onPull(0f) },
+                onDragStart = { dragDistance = 0f },
+                onDragEnd = { dragDistance = 0f; onPull(0f) },
+                onDragCancel = { dragDistance = 0f; onPull(0f) },
                 onDrag = { change, amount ->
                     change.consume()
-                    onPull((pull + amount.y / 220f).coerceIn(0f, 1f))
+                    dragDistance = (dragDistance + amount.y).coerceIn(0f, 220f)
+                    onPull(dragDistance / 220f)
                 }
             )
         }) {
@@ -239,7 +243,7 @@ private fun NetGroundScene(
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 13.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xCC123D59)).padding(horizontal = 8.dp, vertical = 3.dp))
         if (celebration.isNotBlank()) {
             Text(celebration, color = Color(0xFFFFE36D), fontWeight = FontWeight.Black, fontSize = 29.sp,
-                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(12.dp)).background(Color(0xCC102B39)).padding(horizontal = 18.dp, vertical = 10.dp))
+                modifier = Modifier.align(Alignment.Center).size(116.dp).clip(CircleShape).background(Color(0xCC102B39)).padding(12.dp))
         }
         Text("हल्का नीचे खींचें = गत्ता पीछे", color = Color.White, fontSize = 8.sp,
             modifier = Modifier.align(Alignment.BottomStart).padding(7.dp).background(Color(0x99000000), RoundedCornerShape(5.dp)).padding(5.dp))
