@@ -209,7 +209,7 @@ private fun NetGroundScene(
             var dragDistance = 0f
             detectDragGestures(
                 onDragStart = { dragDistance = 0f },
-                onDragEnd = { dragDistance = 0f; onPull(0f) },
+                onDragEnd = { dragDistance = 0f },
                 onDragCancel = { dragDistance = 0f; onPull(0f) },
                 onDrag = { change, amount ->
                     change.consume()
