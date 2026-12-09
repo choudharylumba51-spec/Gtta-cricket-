@@ -50,9 +50,9 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     BackHandler(enabled = isMatch) {
         if (showExitDialog) showExitDialog = false else showExitDialog = true
     }
-    val others = roster.filter { it != playerName }
-    val bowler = others[(balls / 2) % others.size]
-    val fielders = others.filter { it != bowler }.take(3)
+    val lineup = selectFieldingLineup(roster, playerName, balls)
+    val bowler = lineup.bowler
+    val fielders = lineup.fielders
     val maxWickets = if (format.contains("TEST", true)) 1 else 4
     val maxBalls = when {
         format.contains("1 OVER", true) -> 6
