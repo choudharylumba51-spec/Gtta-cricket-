@@ -1,14 +1,20 @@
-# Gatta Cricket 3D — prototype
+# Gatta Cricket 3D — Godot prototype
 
-This folder starts the Godot 4 3D replacement for the old Compose Canvas playing-room scene.
+This branch contains the Godot 4 3D prototype for the covered-net gatta cricket game.
 
 ## Current prototype
-- 3D covered-net practice enclosure with roof, three front pillars, side/rear net panels.
-- Practice pitch, creases, stumps, ground, directional light and behind-the-batter camera.
-- Placeholder 3D player silhouettes and a rectangular exam-pad-style board.
-- Android/cloud backend remains in the existing Android project for now.
+- Covered veranda practice-net room with roof, three front pillars, side/rear net panels, pitch and stumps.
+- Behind-the-batter camera, procedural player models, rectangular gatta board, rigid-body ball, basic fielders and touch controls.
+- Starter Batting, Bowling and Match mode framework, six selectable player names and jersey colours.
+- Cloudflare Worker API bridge for guest profile, saved character preference, match history and leaderboard updates. The existing Worker stores data in Cloudflare KV.
 
-## Important
-This is a 3D blockout, not a finished realistic cricket game. Character rigs, authored/licensed PBR assets, skeletal batting/bowling/fielding animations, ball physics, touch controls, match flow and Cloudflare bridge still need implementation. The existing Android APK does not yet contain this Godot scene.
+## Backend and privacy
+- Firebase is not used by this Godot prototype.
+- No payment or billing integration is added.
+- Guest identity is stored locally on the device and sent to the Cloudflare Worker over HTTPS. This is not Gmail/password authentication.
+- Cloud sync requires a working internet connection and still needs end-to-end testing on an Android device.
 
-Open this folder with Godot 4.3+ and run Main.tscn to inspect the blockout.
+## Build status
+This is a playable mechanics prototype, not a finished realistic cricket game. Character meshes and animation are procedural placeholders, and match rules/fielding/physics need further gameplay tuning. Android APK export is handled by the Godot Android workflow; do not treat the older Jetpack Compose APK as this 3D game.
+
+Open this folder with Godot 4.3+ and run Main.tscn to inspect the prototype.
