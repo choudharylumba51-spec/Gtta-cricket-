@@ -38,6 +38,23 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Install and verify Android export templates
+        run: |
+          curl -L --fail --retry 3 -o "$RUNNER_TEMP/godot_export_templates.tpz" "https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          mkdir -p "$RUNNER_TEMP/godot_export_templates" "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -oq "$RUNNER_TEMP/godot_export_templates.tpz" -d "$RUNNER_TEMP/godot_export_templates"
+          cp -R "$RUNNER_TEMP/godot_export_templates/templates/." "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_debug.apk"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_release.apk"
+
+      - name: Verify Android SDK and Java tools
+        run: |
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          test -d "$ANDROID_HOME/platforms/android-34"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
+
       - name: Configure Godot Android SDK paths
         run: |
           mkdir -p "$HOME/.config/godot"
