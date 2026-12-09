@@ -55,3 +55,11 @@ This is a playable mechanics blockout, not a finished commercial-quality 3D cric
 - Selection updates the batter's jersey colour and displays the selected name on the jersey.
 - SAVE FOREVER stores the selected character locally on this device using Godot user storage; THIS TIME applies it for the current session without saving.
 - This is local-device persistence, not Cloudflare account sync. A polished profile-to-home character selection screen and unique face/body models for all six remain future work.
+
+
+## Cloudflare KV bridge pass
+- Added a Godot autoload that connects to the existing deployed Cloudflare Worker at the configured HTTPS API endpoint.
+- Creates a guest profile once and stores the player ID/key in Godot's private local user config; no Firebase, billing setup, or payment feature was added.
+- Loads the cloud profile on later launches, syncs the six-character choice and submits completed prototype innings/match results to the existing profile/matches/leaderboard endpoints.
+- Cloud requests are serialized through one HTTPRequest node and report connection/save status in the game HUD.
+- Cloudflare sync is code-integrated but still requires a live Android/device end-to-end test; guest identity is device-local and this prototype does not provide Gmail/password login.
