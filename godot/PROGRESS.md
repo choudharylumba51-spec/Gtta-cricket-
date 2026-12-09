@@ -63,3 +63,12 @@ This is a playable mechanics blockout, not a finished commercial-quality 3D cric
 - Loads the cloud profile on later launches, syncs the six-character choice and submits completed prototype innings/match results to the existing profile/matches/leaderboard endpoints.
 - Cloud requests are serialized through one HTTPRequest node and report connection/save status in the game HUD.
 - Cloudflare sync is code-integrated but still requires a live Android/device end-to-end test; guest identity is device-local and this prototype does not provide Gmail/password login.
+
+
+## Follow-up gameplay and account sync pass
+- Added mode-specific format selector: Batting 1/5 overs or Test; Bowling 1/2/3 overs; Match 1/5 overs or Test.
+- Limited formats now stop after their selected ball count (6/12/18/30); Test format has no ball limit and ends on wicket.
+- Match records now carry the selected format instead of always being stored as 1-over.
+- "This Time Only" no longer writes the selected character to Cloudflare; "Save Forever" remains local + cloud.
+- On a fresh install, a previously saved Cloudflare character is applied when there is no local saved character.
+- Still requires a successful Android export and on-device play/network testing; the gameplay is a prototype, not final simulation.
