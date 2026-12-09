@@ -48,3 +48,10 @@ This is a playable mechanics blockout, not a finished commercial-quality 3D cric
 - Bowling mode makes the bot respond with an automatic batting shot while the user delivers.
 - Match mode transitions from the player's first innings to a bot chase with a target, and can end early when the target is reached.
 - The current prototype uses a fixed six-ball over and one-wicket innings rule. Overs selection, toss, realistic opponent decision-making, full extras/rules and visual role/camera changes are still outstanding.
+
+
+## Six-player selection and jersey pass
+- Added selectable player names: Kanvraj, Hitesh, Ramesh, Junja, Jeetu and Manish.
+- Selection updates the batter's jersey colour and displays the selected name on the jersey.
+- SAVE FOREVER stores the selected character locally on this device using Godot user storage; THIS TIME applies it for the current session without saving.
+- This is local-device persistence, not Cloudflare account sync. A polished profile-to-home character selection screen and unique face/body models for all six remain future work.
