@@ -46,6 +46,8 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var deliveryProgress by remember { mutableFloatStateOf(0f) }
     var fieldMove by remember { mutableFloatStateOf(0f) }
     var deliveryOutcome by remember { mutableIntStateOf(0) }
+    var botDeliveryStyle by remember { mutableStateOf("PACE") }
+    var botIntent by remember { mutableStateOf("BALANCED") }
     var busy by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
@@ -72,15 +74,25 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 
     fun playShot() {
         if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls || (target > 0 && score >= target)) return
-        deliveryOutcome = if (mode == "bowling") resolveBowlingDelivery(shot, Random.nextInt(100)) else resolveBattingShot(shot, pull, Random.nextInt(100))
+        if (mode == "bowling") {
+            botIntent = chooseBotBattingIntent(score, balls, target, maxBalls, Random.nextInt(100))
+            deliveryOutcome = resolveBotBattingOutcome(shot, botIntent, Random.nextInt(100))
+            message = when (botIntent) {
+                "AGGRESSIVE" -> "BOT आक्रामक शॉट खेलने की कोशिश करेगा..."
+                "DEFENSIVE" -> "BOT संभलकर खेल रहा है..."
+                else -> "BOT संतुलित शॉट खेलेगा..."
+            }
+        } else {
+            botDeliveryStyle = chooseBotDeliveryStyle(shot, score, balls, wickets, Random.nextInt(100))
+            deliveryOutcome = resolveBotBowlingOutcome(shot, pull, botDeliveryStyle, Random.nextInt(100))
+            message = "बॉलर की $botDeliveryStyle गेंद आ रही है..."
+        }
         swing = 0f
         ballProgress = 0f
         deliveryProgress = 1f
+        fieldMove = 0f
         busy = true
         celebration = ""
-        message = "बॉलर ने गेंद फेंकी..."
-        ballProgress = 1f
-        fieldMove = 1f
     }
 
     LaunchedEffect(busy) {
@@ -89,6 +101,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             deliveryProgress = 0f
             swing = 1f
             ballProgress = 1f
+            fieldMove = 1f
             delay(180)
             swing = 0f
             delay(720)
