@@ -36,6 +36,7 @@ private val roster = listOf("Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Ma
 fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", target: Int = 0, innings: Int = 1, isMatch: Boolean = false, onBack: () -> Unit, onMatchFinished: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
     var shot by remember(mode) { mutableStateOf(if (mode == "bowling") "PACE" else "DRIVE") }
     var pull by remember { mutableFloatStateOf(0f) }
+    var swing by remember { mutableFloatStateOf(0f) }
     var score by remember { mutableIntStateOf(0) }
     var wickets by remember { mutableIntStateOf(0) }
     var balls by remember { mutableIntStateOf(0) }
@@ -49,6 +50,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
     val animatedBall by animateFloatAsState(ballProgress, animationSpec = tween(durationMillis = 900, easing = LinearEasing), label = "ballFlight")
     val animatedField by animateFloatAsState(fieldMove, animationSpec = tween(durationMillis = 900, easing = LinearEasing), label = "fielderMove")
+    val animatedSwing by animateFloatAsState(swing, animationSpec = tween(durationMillis = 180), label = "gattaSwing")
 
     BackHandler(enabled = isMatch) {
         if (showExitDialog) showExitDialog = false else showExitDialog = true
@@ -69,6 +71,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     fun playShot() {
         if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls || (target > 0 && score >= target)) return
         deliveryOutcome = if (mode == "bowling") resolveBowlingDelivery(shot, Random.nextInt(100)) else resolveBattingShot(shot, pull, Random.nextInt(100))
+        swing = 1f
         busy = true
         celebration = ""
         message = "बॉलर ने गेंद फेंकी..."
@@ -78,7 +81,9 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 
     LaunchedEffect(busy) {
         if (busy) {
-            delay(900)
+            delay(180)
+            swing = 0f
+            delay(720)
             val outcome = deliveryOutcome
             balls += 1
             if (outcome < 0) {
@@ -136,7 +141,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             Text(if (mode == "bowling") "BOT BATTER: ${bowler.uppercase()}" else "BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
-        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField, deliveryOutcome, if (mode == "bowling") "DRIVE" else shot,
+        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField, deliveryOutcome, if (mode == "bowling") "DRIVE" else shot, animatedSwing,
             onPull = { pull = it }, celebration = celebration,
             modifier = Modifier.weight(1f).fillMaxWidth())
         Spacer(Modifier.height(7.dp))
@@ -186,7 +191,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
 @Composable
 private fun NetGroundScene(
     playerName: String, bowler: String, fielders: List<String>, pull: Float,
-    ballProgress: Float, fieldMove: Float, ballOutcome: Int, shotType: String, onPull: (Float) -> Unit,
+    ballProgress: Float, fieldMove: Float, ballOutcome: Int, shotType: String, swingProgress: Float, onPull: (Float) -> Unit,
     celebration: String, modifier: Modifier
 ) {
     val animatedPull by animateFloatAsState(pull, label = "gattaPull")
@@ -250,7 +255,7 @@ private fun NetGroundScene(
             drawLine(Color(0xFF202C38), androidx.compose.ui.geometry.Offset(w * .475f, h * .87f), androidx.compose.ui.geometry.Offset(w * .45f, h * .98f), 9f)
             drawLine(Color(0xFF202C38), androidx.compose.ui.geometry.Offset(w * .525f, h * .87f), androidx.compose.ui.geometry.Offset(w * .55f, h * .98f), 9f)
             val shift = animatedPull * h * .035f
-            rotate(-12f - animatedPull * 16f, pivot = androidx.compose.ui.geometry.Offset(w * .5f, h * .72f)) {
+            rotate(-12f - animatedPull * 16f + swingProgress * 62f, pivot = androidx.compose.ui.geometry.Offset(w * .5f, h * .72f)) {
                 drawRoundRect(Color(0xFF9D642F), androidx.compose.ui.geometry.Offset(w * .465f, h * .55f + shift), androidx.compose.ui.geometry.Size(w * .07f, h * .19f), androidx.compose.ui.geometry.CornerRadius(4f))
                 drawRoundRect(Color(0xFFD5A16A), androidx.compose.ui.geometry.Offset(w * .472f, h * .56f + shift), androidx.compose.ui.geometry.Size(w * .056f, h * .17f), androidx.compose.ui.geometry.CornerRadius(3f))
             }
