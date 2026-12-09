@@ -45,3 +45,15 @@ class MatchRulesTest {
         assertEquals("match-test", matchFormatId("TEST"))
     }
 }
+
+    @Test fun overNotationUsesSixBallOvers() {
+        assertEquals("0.0", cricketOvers(0))
+        assertEquals("0.5", cricketOvers(5))
+        assertEquals("1.0", cricketOvers(6))
+        assertEquals("2.3", cricketOvers(15))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun overNotationRejectsNegativeBalls() {
+        cricketOvers(-1)
+    }
