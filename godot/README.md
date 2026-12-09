@@ -15,6 +15,6 @@ This branch contains the Godot 4 3D prototype for the covered-net gatta cricket 
 - Cloud sync requires a working internet connection and still needs end-to-end testing on an Android device.
 
 ## Build status
-This is a playable mechanics prototype, not a finished realistic cricket game. Character meshes and animation are procedural placeholders, and match rules/fielding/physics need further gameplay tuning. Android APK export is handled by the Godot Android workflow; do not treat the older Jetpack Compose APK as this 3D game.
+This is a playable mechanics prototype, not a finished realistic cricket game. Character meshes and animation are procedural placeholders, and match rules/fielding/physics need further gameplay tuning. Android APK export is handled by the Godot Android workflow; it uses the standard Godot templates and Android SDK (no custom NDK build is configured). Do not treat the older Jetpack Compose APK as this 3D game.
 
 Open this folder with Godot 4.3+ and run Main.tscn to inspect the prototype.
