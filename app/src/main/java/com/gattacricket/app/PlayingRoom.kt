@@ -30,7 +30,7 @@ private val netMuted = Color(0xFFA8BEC0)
 private val roster = listOf("Kanvraj", "Hitesh", "Ramesh", "Junja", "Jeetu", "Manish")
 
 @Composable
-fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", onBack: () -> Unit) {
+fun PlayingRoomScreen(playerName: String, format: String, mode: String = "batting", onBack: () -> Unit, onMatchFinished: (Int, Int, Int) -> Unit = { _, _, _ -> }) {
     var shot by remember(mode) { mutableStateOf(if (mode == "bowling") "PACE" else "DRIVE") }
     var pull by remember { mutableFloatStateOf(0f) }
     var score by remember { mutableIntStateOf(0) }
@@ -113,7 +113,10 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             fieldMove = 0f
             pull = 0f
             busy = false
-            if (wickets >= maxWickets || balls >= maxBalls) message = "पारी समाप्त — कुल $score रन, $wickets विकेट"
+            if (wickets >= maxWickets || balls >= maxBalls) {
+                message = "पारी समाप्त — कुल $score रन, $wickets विकेट"
+                if (mode != "match") onMatchFinished(score, wickets, balls)
+            }
         }
     }
 
