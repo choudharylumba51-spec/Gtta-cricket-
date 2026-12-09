@@ -49,7 +49,12 @@ jobs:
           EOF
 
       - name: Import and validate Godot project
-        run: godot --headless --editor --path godot --quit
+        run: |
+          set -o pipefail
+          godot --headless --editor --path godot --quit 2>&1 | tee godot-validation.log
+          if grep -E "SCRIPT ERROR: Parse Error|Failed to load script" godot-validation.log; then
+            exit 1
+          fi
 
       - name: Export debug APK
         run: |
