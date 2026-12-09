@@ -110,7 +110,7 @@ private fun GattaApp(
                     tint = Night, modifier = Modifier.size(52.dp))
             }
             Spacer(Modifier.height(25.dp))
-            Text("GATTA", fontSize = 43.sp, fontWeight = FontWeight.Black,
+            Text("WELCOME TO", fontSize = 11.sp, fontWeight = FontWeight.Bold,\n                letterSpacing = 3.sp, color = Mint)\n            Spacer(Modifier.height(8.dp))\n            Text("GATTA", fontSize = 43.sp, fontWeight = FontWeight.Black,
                 letterSpacing = 5.sp, color = Color.White)
             Text("CRICKET", fontSize = 25.sp, fontWeight = FontWeight.Bold,
                 letterSpacing = 8.sp, color = Lime)
