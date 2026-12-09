@@ -6,7 +6,7 @@
 - Behind-the-batter 3D camera, directional light and fill light.
 - Placeholder batter, bowler and three fielders.
 - Rectangular exam-pad/gatta board prop (not a conventional cricket bat).
-- RigidBody3D cricket ball with collision shape and gravity.
+- RigidBody3D cricket ball with collision shape, gravity, ground/pitch collision and bounce material.
 - Touch UI buttons for BOWL, DEFEND, DRIVE, PULL, CUT and RESET.
 - Prototype score, wicket and ball counter.
 
