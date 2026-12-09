@@ -42,7 +42,6 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var fieldMove by remember { mutableFloatStateOf(0f) }
     var busy by remember { mutableStateOf(false) }
     var inningsSaved by remember(mode, format) { mutableStateOf(false) }
-    var target by remember { mutableIntStateOf(0) }
     val animatedBall by animateFloatAsState(ballProgress, label = "ballFlight")
     val animatedField by animateFloatAsState(fieldMove, label = "fielderMove")
     val others = roster.filter { it != playerName }
