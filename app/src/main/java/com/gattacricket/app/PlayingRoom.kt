@@ -41,6 +41,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     var ballProgress by remember { mutableFloatStateOf(0f) }
     var fieldMove by remember { mutableFloatStateOf(0f) }
     var busy by remember { mutableStateOf(false) }
+    var inningsSaved by remember(mode, format) { mutableStateOf(false) }
     var target by remember { mutableIntStateOf(0) }
     val animatedBall by animateFloatAsState(ballProgress, label = "ballFlight")
     val animatedField by animateFloatAsState(fieldMove, label = "fielderMove")
@@ -58,7 +59,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     val overText = if (mode == "batting" || mode == "match") "${balls / 6}.${balls % 6}" else "${balls / 6}.${balls % 6}"
 
     fun playShot() {
-        if (busy || wickets >= maxWickets || balls >= maxBalls) return
+        if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls) return
         busy = true
         celebration = ""
         message = "बॉलर ने गेंद फेंकी..."
@@ -115,7 +116,10 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             busy = false
             if (wickets >= maxWickets || balls >= maxBalls) {
                 message = "पारी समाप्त — कुल $score रन, $wickets विकेट"
-                if (mode != "match") onMatchFinished(score, wickets, balls)
+                if (mode != "match" && !inningsSaved) {
+                    inningsSaved = true
+                    onMatchFinished(score, wickets, balls)
+                }
             }
         }
     }
@@ -162,7 +166,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(message, color = netMuted, fontSize = 9.sp, modifier = Modifier.weight(1f))
-            Button(onClick = { playShot() }, enabled = !busy && wickets < 4 && balls < maxBalls,
+            Button(onClick = { playShot() }, enabled = !busy && !inningsSaved && wickets < maxWickets && balls < maxBalls,
                 colors = ButtonDefaults.buttonColors(containerColor = netLime),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 7.dp)) {
                 Text(if (busy) "..." else "SHOT", color = netBg, fontWeight = FontWeight.Black)
