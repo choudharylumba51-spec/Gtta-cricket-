@@ -20,6 +20,13 @@ var batter_right_hand: MeshInstance3D
 var ball: RigidBody3D
 var fielders: Array[Node3D] = []
 var fielder_dive_lock := false
+enum PlayMode { BATTING, BOWLING, MATCH }
+var play_mode: PlayMode = PlayMode.BATTING
+var innings_number := 1
+var first_innings_score := 0
+var chase_target := 0
+var bot_batting := false
+var bot_delivery_timer := 0.0
 var score := 0
 var wickets := 0
 var balls_faced := 0
@@ -40,7 +47,7 @@ func _ready() -> void:
     _build_players()
     _build_ball()
     _build_hud()
-    _set_message("READY • Tap BOWL, then choose a shot")
+    _set_message("BATTING MODE • Tap DELIVER, then choose a shot")
 
 func _mat(color: Color, roughness := 0.82) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -287,7 +294,10 @@ func _build_hud() -> void:
     controls.offset_bottom = -18
     controls.add_theme_constant_override("separation", 12)
     layer.add_child(controls)
-    _add_button(controls, "BOWL", _bowl)
+    _add_button(controls, "BAT", func(): _select_mode(PlayMode.BATTING))
+    _add_button(controls, "BOWL MODE", func(): _select_mode(PlayMode.BOWLING))
+    _add_button(controls, "MATCH", func(): _select_mode(PlayMode.MATCH))
+    _add_button(controls, "DELIVER", _bowl)
     _add_button(controls, "DEFEND", func(): _play_shot("DEFEND"))
     _add_button(controls, "DRIVE", func(): _play_shot("DRIVE"))
     _add_button(controls, "PULL", func(): _play_shot("PULL"))
@@ -311,15 +321,29 @@ func _set_message(value: String) -> void:
     if message_label:
         message_label.text = value
 
+func _select_mode(next_mode: PlayMode) -> void:
+    play_mode = next_mode
+    innings_number = 1
+    first_innings_score = 0
+    chase_target = 0
+    bot_batting = next_mode == PlayMode.BOWLING
+    _reset_innings()
+    var mode_name := ["BATTING", "BOWLING", "MATCH"][int(play_mode)]
+    _set_message("%s MODE • 1 OVER • Tap DELIVER" % mode_name)
+
 func _bowl() -> void:
-    if ball_live or innings_over:
+    if ball_live or shot_in_progress or innings_over:
         return
     ball.freeze = false
     ball.global_position = Vector3(randf_range(-0.22, 0.22), 1.0, -5.9)
     ball.linear_velocity = Vector3(randf_range(-0.18, 0.18), 0.35, 5.2)
     ball.angular_velocity = Vector3(5, 0, 0)
     ball_live = true
-    _set_message("BALL COMING • Choose your shot!")
+    bot_delivery_timer = 0.0
+    if bot_batting:
+        _set_message("YOU ARE BOWLING • BOT IS BATTING")
+    else:
+        _set_message("BALL COMING • Choose your shot!")
 
 func _play_shot(kind: String) -> void:
     if not ball_live:
@@ -413,6 +437,12 @@ func _reset_innings() -> void:
     shot_in_progress = false
     shot_age = 0.0
     innings_over = false
+    if play_mode == PlayMode.BOWLING:
+        bot_batting = true
+    elif play_mode == PlayMode.BATTING:
+        bot_batting = false
+    elif play_mode == PlayMode.MATCH:
+        bot_batting = innings_number == 2
     _reset_ball_position()
     _refresh_score()
     _set_message("INNINGS RESET • Tap BOWL")
@@ -422,6 +452,11 @@ func _process(delta: float) -> void:
         return
 
     if ball_live:
+        if bot_batting:
+            bot_delivery_timer += delta
+            if bot_delivery_timer > 0.38 and ball.global_position.z > 2.7:
+                _bot_play_shot()
+                return
         # A delivery passing the batter's crease without a shot hits the stumps.
         if ball.global_position.z > 6.72:
             wickets += 1
@@ -472,6 +507,22 @@ func _process(delta: float) -> void:
                 runs = 1
             score += runs
             _finish_ball("%d RUN%s • Based on ball travel" % [runs, "" if runs == 1 else "S"])
+
+func _bot_play_shot() -> void:
+    if not ball_live:
+        return
+    var shot_kind := randi_range(0, 3)
+    var lateral := [-2.8, 0.0, 2.8, 1.2][shot_kind]
+    var forward := [-5.8, -7.2, -4.8, -6.2][shot_kind]
+    var lift := [1.8, 2.6, 3.4, 1.2][shot_kind]
+    ball.linear_velocity = Vector3(lateral, lift, forward)
+    balls_faced += 1
+    ball_live = false
+    shot_in_progress = true
+    shot_age = 0.0
+    shot_peak_height = ball.global_position.y
+    shot_max_distance = 0.0
+    _set_message("BOT SHOT • FIELDERS CHASING")
 
 func _update_fielders(delta: float) -> void:
     if fielders.is_empty() or not ball:
@@ -527,8 +578,24 @@ func _finish_ball(result_text: String) -> void:
     ball_live = false
     _refresh_score()
     if wickets >= 1 or balls_faced >= 6:
+        if play_mode == PlayMode.MATCH and innings_number == 1:
+            first_innings_score = score
+            chase_target = first_innings_score + 1
+            innings_number = 2
+            score = 0
+            wickets = 0
+            balls_faced = 0
+            bot_batting = true
+            _reset_ball_position()
+            _refresh_score()
+            _set_message("INNINGS 1 DONE • TARGET %d • NOW BOWL!" % chase_target)
+            return
         innings_over = true
-        _set_message("%s • INNINGS COMPLETE • %d/%d in %d balls • RESET" % [result_text, score, wickets, balls_faced])
+        if play_mode == PlayMode.MATCH:
+            var outcome := "MATCH WON!" if score >= chase_target else "MATCH LOST"
+            _set_message("%s • %d/%d in %d balls • RESET" % [outcome, score, wickets, balls_faced])
+        else:
+            _set_message("%s • INNINGS COMPLETE • %d/%d in %d balls • RESET" % [result_text, score, wickets, balls_faced])
         return
     _set_message("%s • Tap BOWL for next ball" % result_text)
     _reset_ball_position()
