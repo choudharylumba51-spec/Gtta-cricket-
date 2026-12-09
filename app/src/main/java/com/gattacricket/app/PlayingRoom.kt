@@ -61,7 +61,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         format.contains("3 OVER", true) -> 18
         else -> Int.MAX_VALUE
     }
-    val overText = if (mode == "batting" || mode == "match") "${balls / 6}.${balls % 6}" else "${balls / 6}.${balls % 6}"
+    val overText = cricketOvers(balls)
 
     fun playShot() {
         if (busy || inningsSaved || wickets >= maxWickets || balls >= maxBalls || (target > 0 && score >= target)) return
