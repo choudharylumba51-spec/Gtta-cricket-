@@ -12,8 +12,8 @@ class MatchRulesTest {
         assertEquals("won", matchResult(true, 100, 99))
     }
 
-    @Test fun battingFirstWinsWhenChaserScoresExactlyOneShortOfTarget() {
-        assertEquals("won", matchResult(true, 100, 100))
+    @Test fun equalScoresAreAProperTieWhenBattingFirst() {
+        assertEquals("tied", matchResult(true, 100, 100))
     }
 
     @Test fun battingFirstLosesWhenChaserReachesTarget() {
@@ -24,8 +24,12 @@ class MatchRulesTest {
         assertEquals("won", matchResult(false, 100, 101))
     }
 
-    @Test fun chasingLosesBelowTarget() {
-        assertEquals("lost", matchResult(false, 100, 100))
+    @Test fun equalScoresAreAProperTieWhenChasing() {
+        assertEquals("tied", matchResult(false, 100, 100))
+    }
+
+    @Test fun chasingLosesWhenBelowFirstInningsScore() {
+        assertEquals("lost", matchResult(false, 100, 99))
     }
 
     @Test fun userBattingInningsFollowsTossChoice() {
