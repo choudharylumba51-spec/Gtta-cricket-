@@ -4,6 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MatchRulesTest {
+    @Test fun everyInningsUsesTenWickets() {
+        assertEquals(10, MAX_WICKETS_PER_INNINGS)
+    }
+
     @Test fun targetIsOneMoreThanFirstInnings() {
         assertEquals(101, matchTarget(100))
     }
