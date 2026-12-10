@@ -76,7 +76,7 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
     val lineup = selectFieldingLineup(roster, playerName, balls)
     val bowler = lineup.bowler
     val fielders = lineup.fielders
-    val maxWickets = if (format.contains("TEST", true)) 1 else 4
+    val maxWickets = MAX_WICKETS_PER_INNINGS
     val maxBalls = when {
         format.contains("1 OVER", true) -> 6
         format.contains("5 OVER", true) -> 30
