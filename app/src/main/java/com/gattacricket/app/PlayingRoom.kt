@@ -26,6 +26,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
 import kotlin.random.Random
+import com.google.android.filament.MaterialInstance
+import io.github.sceneview.Scene
+import io.github.sceneview.rememberCameraNode
+import io.github.sceneview.rememberEngine
+import io.github.sceneview.rememberMaterialLoader
+import io.github.sceneview.rememberNodes
+import io.github.sceneview.node.CubeNode
+import io.github.sceneview.node.SphereNode
+import io.github.sceneview.math.Position
+import io.github.sceneview.math.Size
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val netBg = Color(0xFF08171C)
 private val netPanel = Color(0xFF173039)
@@ -181,8 +193,10 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             )
         }
         Spacer(Modifier.height(5.dp))
-        StadiumGroundScene(
-            modifier = Modifier.weight(1f).fillMaxWidth()
+        Cricket3DGroundScene(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            ballProgress = animatedBall,
+            deliveryProgress = animatedDelivery
         )
         Spacer(Modifier.height(4.dp))
         LiveBroadcastTicker(
@@ -397,6 +411,97 @@ private fun NetGroundScene(
  * broadcast-style angle. Player placement and gameplay are intentionally
  * kept separate for the next development stage.
  */
+@Composable
+private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Float, deliveryProgress: Float) {
+    val engine = rememberEngine()
+    val materialLoader = rememberMaterialLoader(engine)
+    val grass = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF238448)) }
+    val stripe = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF399B58)) }
+    val pitch = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFC9B58D)) }
+    val white = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFF5EBD3)) }
+    val dark = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF26343A)) }
+    val skin = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFB87951)) }
+    val blue = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF28A8D1)) }
+    val red = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFE65B4F)) }
+    val gold = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFE6B93D)) }
+    val crowd = remember(materialLoader) {
+        listOf(Color(0xFFFFD166), Color(0xFFE7EEF0), Color(0xFF8BD3DD), Color(0xFFE58C8C), Color(0xFFB8E986), Color(0xFFD4B5F5))
+            .map { materialLoader.createColorInstance(it) }
+    }
+    val ballMat = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFE84A42)) }
+    val ball = remember(engine, ballMat) { SphereNode(engine, radius = 0.14f, materialInstance = ballMat) }
+    val camera = rememberCameraNode(engine) {
+        position = Position(0f, 18f, 25f)
+        lookAt(Position(0f, 0f, 0f))
+        focalLength = 14.0
+    }
+    val nodes = rememberNodes {
+        fun cube(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, mat: MaterialInstance) {
+            add(CubeNode(engine, size = Size(sx, sy, sz), materialInstance = mat).apply { position = Position(x, y, z) })
+        }
+        fun sphere(x: Float, y: Float, z: Float, r: Float, mat: MaterialInstance) {
+            add(SphereNode(engine, radius = r, materialInstance = mat).apply { position = Position(x, y, z) })
+        }
+        fun player(x: Float, z: Float, jersey: MaterialInstance, bat: Boolean = false) {
+            cube(x, 1.20f, z, .68f, .95f, .40f, jersey)
+            sphere(x, 1.92f, z, .24f, skin)
+            sphere(x, 2.12f, z, .25f, dark)
+            cube(x - .43f, 1.22f, z, .19f, .78f, .20f, jersey)
+            cube(x + .43f, 1.22f, z, .19f, .78f, .20f, jersey)
+            cube(x - .19f, .43f, z, .22f, .82f, .24f, dark)
+            cube(x + .19f, .43f, z, .22f, .82f, .24f, dark)
+            cube(x - .19f, .08f, z + .06f, .30f, .16f, .42f, white)
+            cube(x + .19f, .08f, z + .06f, .30f, .16f, .42f, white)
+            if (bat) cube(x + .57f, 1.03f, z + .15f, .16f, 1.35f, .18f, gold)
+        }
+        cube(0f, -.20f, 0f, 23f, .35f, 18f, grass)
+        for (row in 0..7) cube(0f, -.015f, -7.2f + row * 2f, 22.2f, .025f, .72f, stripe)
+        for (i in 0 until 40) {
+            val a = i * 2.0 * Math.PI / 40.0
+            sphere((10.2 * cos(a)).toFloat(), .02f, (7.7 * sin(a)).toFloat(), .075f, white)
+        }
+        cube(0f, .015f, 0f, 3f, .08f, 10f, pitch)
+        for (z in listOf(-3.8f, 3.8f)) {
+            cube(0f, .08f, z, 2.4f, .035f, .10f, white)
+            for (x in listOf(-.16f, 0f, .16f)) cube(x, .48f, z, .075f, .88f, .075f, white)
+            cube(0f, .94f, z, .48f, .06f, .09f, gold)
+        }
+        for (tier in 0..3) cube(0f, .55f + tier * .72f, -9f, 22f, .62f, 1.15f, if (tier % 2 == 0) dark else blue)
+        for (row in 0..3) for (col in 0 until 25) {
+            val x = -10.2f + col * .85f
+            val z = -8.25f + row * .50f
+            sphere(x, 1.20f + row * .72f, z, .13f, crowd[(row * 25 + col) % crowd.size])
+        }
+        cube(-11.2f, 1.35f, 0f, 1.1f, 2.5f, 14f, dark)
+        cube(11.2f, 1.35f, 0f, 1.1f, 2.5f, 14f, dark)
+        for (x in listOf(-11f, 11f)) for (z in listOf(-7.2f, 7.2f)) {
+            cube(x, 4.2f, z, .18f, 8f, .18f, white)
+            cube(x, 8.25f, z, 1.2f, .22f, .48f, gold)
+        }
+        player(-.65f, 3f, blue, true)
+        player(.55f, -3.2f, red)
+        listOf(-7.2f to -3f, 7.2f to -3f, -8f to 2f, 8f to 2f, -4.5f to -6f, 4.5f to -6f)
+            .forEachIndexed { i, p -> player(p.first, p.second, if (i % 2 == 0) gold else blue) }
+        add(ball)
+    }
+    LaunchedEffect(ballProgress, deliveryProgress) {
+        ball.position = when {
+            deliveryProgress > 0f -> Position(0f, .32f, -5.2f + deliveryProgress * 7f)
+            ballProgress > 0f -> Position(.25f + ballProgress * 1.4f, .32f + ballProgress * 1.8f, 1.8f - ballProgress * 9f)
+            else -> Position(0f, .32f, -5.2f)
+        }
+    }
+    Box(modifier.clip(RoundedCornerShape(18.dp)).border(1.dp, Color(0xFF78918B), RoundedCornerShape(18.dp))) {
+        Scene(modifier = Modifier.fillMaxSize(), engine = engine, materialLoader = materialLoader, cameraNode = camera, childNodes = nodes)
+        Text("LIVE 3D CRICKET STADIUM", color = Color.White, fontWeight = FontWeight.Black, fontSize = 9.sp,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp).clip(RoundedCornerShape(5.dp))
+                .background(Color(0xAA0B241C)).padding(horizontal = 8.dp, vertical = 4.dp))
+        Text("3D OUTFIELD  •  PITCH  •  PLAYERS  •  CROWD", color = Color.White, fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp).clip(RoundedCornerShape(5.dp))
+                .background(Color(0xAA0B241C)).padding(horizontal = 7.dp, vertical = 4.dp))
+    }
+}
+
 @Composable
 private fun StadiumGroundScene(modifier: Modifier = Modifier) {
     val crowdMotion = androidx.compose.animation.core.rememberInfiniteTransition(label = "crowdMotion")
