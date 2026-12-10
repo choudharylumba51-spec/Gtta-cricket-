@@ -1,5 +1,7 @@
 package com.gattacricket.app
 
+const val MAX_WICKETS_PER_INNINGS = 10
+
 data class InningsScore(val runs: Int, val wickets: Int, val balls: Int)
 
 fun matchTarget(firstInningsRuns: Int): Int = firstInningsRuns + 1
