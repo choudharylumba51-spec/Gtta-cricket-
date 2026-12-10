@@ -114,12 +114,19 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
                 message = "फील्डर ने कैच पकड़ लिया!"
             } else {
                 score += outcome
-                celebration = when (outcome) { 4 -> "FOUR!"; 6 -> "SIX!"; else -> if (outcome > 0) "$outcome RUN" else "DOT BALL" }
+                celebration = when (outcome) {
+                    4 -> "FOUR!"; 6 -> "SIX!"
+                    1 -> "1 RUN"; 2 -> "2 RUNS"; 3 -> "3 RUNS"
+                    else -> if (outcome > 0) "$outcome RUNS" else "DOT BALL"
+                }
                 message = when (outcome) {
-                    4 -> "चौका! गेंद सामने वाली नेट-बाउंड्री तक पहुँची।"
-                    6 -> "छक्का! गेंद छत/ऊपरी बाउंड्री तक गई।"
-                    0 -> "फील्डर ने गेंद रोक दी।"
-                    else -> "दूरी के हिसाब से ऑटो रन मिले।"
+                    4 -> "चौका! शानदार शॉट — गेंद बाउंड्री पार!"
+                    6 -> "छक्का! गेंद सीधे स्टैंड्स में — कमाल का शॉट!"
+                    3 -> "तीन रन पूरे — तेज़ दौड़ और बेहतरीन तालमेल!"
+                    2 -> "दो रन पूरे — बल्लेबाज़ों ने अच्छी दौड़ लगाई!"
+                    1 -> "एक रन लिया — स्ट्राइक बदल गई।"
+                    0 -> "डॉट बॉल — फील्डर ने रन रोक दिया।"
+                    else -> "$outcome रन मिले।"
                 }
             }
             delay(900)
@@ -159,13 +166,30 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             }
         }
         Spacer(Modifier.height(7.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (mode == "bowling") "BOWLER: ${playerName.uppercase()}" else "BATTER: ${playerName.uppercase()}", color = netLime, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            Text(if (mode == "bowling") "BOT BATTER: ${bowler.uppercase()}" else "BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            BroadcastPlayerPoster(
+                title = if (mode == "bowling") "BOWLER" else "BATTER",
+                name = playerName,
+                accent = netLime,
+                modifier = Modifier.weight(1f)
+            )
+            BroadcastPlayerPoster(
+                title = if (mode == "bowling") "BOT BATTER" else "BOWLER",
+                name = bowler,
+                accent = Color(0xFF69D7E8),
+                modifier = Modifier.weight(1f)
+            )
         }
         Spacer(Modifier.height(5.dp))
         StadiumGroundScene(
             modifier = Modifier.weight(1f).fillMaxWidth()
+        )
+        Spacer(Modifier.height(4.dp))
+        LiveBroadcastTicker(
+            text = message,
+            score = "$score/$wickets",
+            over = "$overText OV",
+            accent = if (celebration == "FOUR!" || celebration == "SIX!") Color(0xFFFFD166) else netLime
         )
         Spacer(Modifier.height(7.dp))
         Text(if (mode == "bowling") "BOWLING CONTROLS · BOT BATTING" else "SHOT CONTROL", color = netLime, fontSize = 11.sp, fontWeight = FontWeight.Black)
@@ -563,5 +587,50 @@ private fun StadiumGroundScene(modifier: Modifier = Modifier) {
                 .background(Color(0x990B241C))
                 .padding(horizontal = 7.dp, vertical = 4.dp)
         )
+    }
+}
+
+
+@Composable
+private fun BroadcastPlayerPoster(title: String, name: String, accent: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF1B3540))
+            .border(1.dp, accent.copy(alpha = .55f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(30.dp).clip(CircleShape).background(accent.copy(alpha = .18f))
+                .border(1.dp, accent, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(name.trim().take(1).uppercase(), color = accent, fontWeight = FontWeight.Black, fontSize = 15.sp)
+        }
+        Spacer(Modifier.width(7.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = accent, fontSize = 7.sp, fontWeight = FontWeight.Black)
+            Text(name.uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun LiveBroadcastTicker(text: String, score: String, over: String, accent: Color) {
+    Row(
+        Modifier.fillMaxWidth().height(29.dp).clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF102832))
+            .border(1.dp, Color(0xFF35545D), RoundedCornerShape(6.dp)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.fillMaxHeight().background(accent).padding(horizontal = 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("LIVE", color = Color(0xFF0B1B20), fontWeight = FontWeight.Black, fontSize = 8.sp)
+        }
+        Text("$score  ·  $over", color = Color.White, fontWeight = FontWeight.Black, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 7.dp))
+        Box(Modifier.width(1.dp).height(15.dp).background(Color(0xFF45636A)))
+        Text(text, color = Color(0xFFE4EFF0), fontSize = 8.sp, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 7.dp))
     }
 }
