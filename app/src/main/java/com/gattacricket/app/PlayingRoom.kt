@@ -439,22 +439,25 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
         focalLength = 14.0
     }
     val nodes = rememberNodes {
-        fun cube(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, mat: MaterialInstance) {
-            add(CubeNode(engine, size = Size(sx, sy, sz), materialInstance = mat).apply { position = Position(x, y, z) })
+        fun cube(x: Float, y: Float, z: Float, sx: Float, sy: Float, sz: Float, mat: MaterialInstance): CubeNode {
+            val node = CubeNode(engine, size = Size(sx, sy, sz), materialInstance = mat).apply { position = Position(x, y, z) }
+            add(node)
+            return node
         }
         fun sphere(x: Float, y: Float, z: Float, r: Float, mat: MaterialInstance) {
             add(SphereNode(engine, radius = r, materialInstance = mat).apply { position = Position(x, y, z) })
         }
-        fun player(x: Float, z: Float, jersey: MaterialInstance, bat: Boolean = false) {
+        fun player(x: Float, z: Float, jersey: MaterialInstance, bat: Boolean = false): List<CubeNode> {
             cube(x, 1.20f, z, .68f, .95f, .40f, jersey)
             sphere(x, 1.92f, z, .24f, skin)
             sphere(x, 2.12f, z, .25f, dark)
-            cube(x - .43f, 1.22f, z, .19f, .78f, .20f, jersey)
-            cube(x + .43f, 1.22f, z, .19f, .78f, .20f, jersey)
-            cube(x - .19f, .43f, z, .22f, .82f, .24f, dark)
-            cube(x + .19f, .43f, z, .22f, .82f, .24f, dark)
+            val leftArm = cube(x - .43f, 1.22f, z, .19f, .78f, .20f, jersey)
+            val rightArm = cube(x + .43f, 1.22f, z, .19f, .78f, .20f, jersey)
+            val leftLeg = cube(x - .19f, .43f, z, .22f, .82f, .24f, dark)
+            val rightLeg = cube(x + .19f, .43f, z, .22f, .82f, .24f, dark)
             cube(x - .19f, .08f, z + .06f, .30f, .16f, .42f, white)
             cube(x + .19f, .08f, z + .06f, .30f, .16f, .42f, white)
+            return listOf(leftArm, rightArm, leftLeg, rightLeg)
         }
         cube(0f, -.20f, 0f, 23f, .35f, 18f, grass)
         for (row in 0..7) cube(0f, -.015f, -7.2f + row * 2f, 22.2f, .025f, .72f, stripe)
@@ -480,17 +483,29 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
             cube(x, 4.2f, z, .18f, 8f, .18f, white)
             cube(x, 8.25f, z, 1.2f, .22f, .48f, gold)
         }
-        player(-.65f, 3f, blue, true)
+        val batterParts = player(-.65f, 3f, blue, true)
         bat.position = Position(-.08f, 1.03f, 3.15f)
         add(bat)
-        player(.55f, -3.2f, red)
+        val bowlerParts = player(.55f, -3.2f, red)
         listOf(-7.2f to -3f, 7.2f to -3f, -8f to 2f, 8f to 2f, -4.5f to -6f, 4.5f to -6f)
             .forEachIndexed { i, p -> player(p.first, p.second, if (i % 2 == 0) gold else blue) }
         add(ball)
     }
     LaunchedEffect(ballProgress, deliveryProgress, swingProgress) {
-        val batAngle = if (swingProgress < 0.35f) 55f * (swingProgress / 0.35f) else 55f - 130f * ((swingProgress - 0.35f) / 0.65f)
+        val swing = swingProgress.coerceIn(0f, 1f)
+        val delivery = deliveryProgress.coerceIn(0f, 1f)
+        val batAngle = if (swing < 0.35f) 55f * (swing / 0.35f) else 55f - 130f * ((swing - 0.35f) / 0.65f)
         bat.rotation = Rotation(z = batAngle)
+        // Batter braces, lifts the bat, then rotates both arms and steps through the shot.
+        batterParts[0].rotation = Rotation(x = -24f * swing, z = 18f * swing)
+        batterParts[1].rotation = Rotation(x = -32f * swing, z = -22f * swing)
+        batterParts[2].rotation = Rotation(x = 16f * swing)
+        batterParts[3].rotation = Rotation(x = -28f * swing)
+        // Bowler's front arm rises during the approach and releases as the delivery reaches the crease.
+        bowlerParts[0].rotation = Rotation(x = -78f * delivery, z = 12f * delivery)
+        bowlerParts[1].rotation = Rotation(x = 42f * delivery, z = -10f * delivery)
+        bowlerParts[2].rotation = Rotation(x = -24f * delivery)
+        bowlerParts[3].rotation = Rotation(x = 30f * delivery)
         ball.position = when {
             deliveryProgress > 0f -> Position(0f, .32f, -5.2f + deliveryProgress * 7f)
             ballProgress > 0f -> Position(.25f + ballProgress * 1.4f, .32f + ballProgress * 1.8f, 1.8f - ballProgress * 9f)
