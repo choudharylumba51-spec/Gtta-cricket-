@@ -5,6 +5,7 @@ export class RoomState extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS room_state (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL)");
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS voice_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, data TEXT NOT NULL)");
   }
   readRoom() {
     const rows = this.ctx.storage.sql.exec("SELECT data FROM room_state WHERE id = 1").toArray();
@@ -97,7 +98,10 @@ export class RoomState extends DurableObject {
     if (!room || ![room.hostId, room.guestId].includes(playerId)) return new Response("Not a room member", { status: 403 });
     const pair = new WebSocketPair();
     const client = pair[0], server = pair[1];
+    if (this.ctx.getWebSockets().length === 0) this.ctx.storage.sql.exec("DELETE FROM voice_signals");
     this.ctx.acceptWebSocket(server, [playerId]);
+    const queued = this.ctx.storage.sql.exec("SELECT data FROM voice_signals ORDER BY id").toArray();
+    for (const row of queued) { try { server.send(row.data); } catch {} }
     return new Response(null, { status: 101, webSocket: client });
   }
   websocketMessage(socket, message) {
@@ -106,7 +110,9 @@ export class RoomState extends DurableObject {
     try { payload = JSON.parse(message); } catch { return; }
     if (!["offer", "answer", "ice", "hangup"].includes(payload?.type)) return;
     const text = JSON.stringify(payload);
+    this.ctx.storage.sql.exec("INSERT INTO voice_signals (data) VALUES (?)", text);
     for (const peer of this.ctx.getWebSockets()) if (peer !== socket) { try { peer.send(text); } catch {} }
+    if (payload.type === "answer") this.ctx.storage.sql.exec("DELETE FROM voice_signals");
   }
 }
 
