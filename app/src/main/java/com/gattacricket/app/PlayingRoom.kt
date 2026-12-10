@@ -35,6 +35,7 @@ import io.github.sceneview.rememberNodes
 import io.github.sceneview.node.CubeNode
 import io.github.sceneview.node.SphereNode
 import io.github.sceneview.math.Position
+import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Size
 import kotlin.math.cos
 import kotlin.math.sin
@@ -196,7 +197,8 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
         Cricket3DGroundScene(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             ballProgress = animatedBall,
-            deliveryProgress = animatedDelivery
+            deliveryProgress = animatedDelivery,
+            swingProgress = animatedSwing
         )
         Spacer(Modifier.height(4.dp))
         LiveBroadcastTicker(
@@ -412,7 +414,7 @@ private fun NetGroundScene(
  * kept separate for the next development stage.
  */
 @Composable
-private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Float, deliveryProgress: Float) {
+private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Float, deliveryProgress: Float, swingProgress: Float) {
     val engine = rememberEngine()
     val materialLoader = rememberMaterialLoader(engine)
     val grass = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFF238448)) }
@@ -430,6 +432,7 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
     }
     val ballMat = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFE84A42)) }
     val ball = remember(engine, ballMat) { SphereNode(engine, radius = 0.14f, materialInstance = ballMat) }
+    val bat = remember(engine, gold) { CubeNode(engine, size = Size(.16f, 1.35f, .18f), materialInstance = gold) }
     val camera = rememberCameraNode(engine) {
         position = Position(0f, 18f, 25f)
         lookAt(Position(0f, 0f, 0f))
@@ -452,7 +455,6 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
             cube(x + .19f, .43f, z, .22f, .82f, .24f, dark)
             cube(x - .19f, .08f, z + .06f, .30f, .16f, .42f, white)
             cube(x + .19f, .08f, z + .06f, .30f, .16f, .42f, white)
-            if (bat) cube(x + .57f, 1.03f, z + .15f, .16f, 1.35f, .18f, gold)
         }
         cube(0f, -.20f, 0f, 23f, .35f, 18f, grass)
         for (row in 0..7) cube(0f, -.015f, -7.2f + row * 2f, 22.2f, .025f, .72f, stripe)
@@ -479,12 +481,15 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
             cube(x, 8.25f, z, 1.2f, .22f, .48f, gold)
         }
         player(-.65f, 3f, blue, true)
+        bat.position = Position(-.08f, 1.03f, 3.15f)
+        add(bat)
         player(.55f, -3.2f, red)
         listOf(-7.2f to -3f, 7.2f to -3f, -8f to 2f, 8f to 2f, -4.5f to -6f, 4.5f to -6f)
             .forEachIndexed { i, p -> player(p.first, p.second, if (i % 2 == 0) gold else blue) }
         add(ball)
     }
-    LaunchedEffect(ballProgress, deliveryProgress) {
+    LaunchedEffect(ballProgress, deliveryProgress, swingProgress) {
+        bat.rotation = Rotation(z = if (swingProgress > 0f) -70f * swingProgress else 0f)
         ball.position = when {
             deliveryProgress > 0f -> Position(0f, .32f, -5.2f + deliveryProgress * 7f)
             ballProgress > 0f -> Position(.25f + ballProgress * 1.4f, .32f + ballProgress * 1.8f, 1.8f - ballProgress * 9f)
