@@ -434,6 +434,8 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
     val ball = remember(engine, ballMat) { SphereNode(engine, radius = 0.14f, materialInstance = ballMat) }
     val fielderSpots = listOf(-7.2f to -3f, 7.2f to -3f, -8f to 2f, 8f to 2f, -4.5f to -6f, 4.5f to -6f)
     val fielderParts = remember { mutableListOf<List<CubeNode>>() }
+    val batterParts = remember { mutableListOf<CubeNode>() }
+    val bowlerParts = remember { mutableListOf<CubeNode>() }
     val bat = remember(engine, gold) { CubeNode(engine, size = Size(.16f, 1.35f, .18f), materialInstance = gold) }
     val camera = rememberCameraNode(engine) {
         position = Position(0f, 18f, 25f)
@@ -485,10 +487,10 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
             cube(x, 4.2f, z, .18f, 8f, .18f, white)
             cube(x, 8.25f, z, 1.2f, .22f, .48f, gold)
         }
-        val batterParts = player(-.65f, 3f, blue, true)
+        batterParts.clear(); batterParts.addAll(player(-.65f, 3f, blue, true))
         bat.position = Position(-.08f, 1.03f, 3.15f)
         add(bat)
-        val bowlerParts = player(.55f, -3.2f, red)
+        bowlerParts.clear(); bowlerParts.addAll(player(.55f, -3.2f, red))
         fielderParts.clear()
         fielderSpots.forEachIndexed { i, p -> fielderParts.add(player(p.first, p.second, if (i % 2 == 0) gold else blue)) }
         add(ball)
