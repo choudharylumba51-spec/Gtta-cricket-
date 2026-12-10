@@ -432,6 +432,8 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
     }
     val ballMat = remember(materialLoader) { materialLoader.createColorInstance(Color(0xFFE84A42)) }
     val ball = remember(engine, ballMat) { SphereNode(engine, radius = 0.14f, materialInstance = ballMat) }
+    val fielderSpots = listOf(-7.2f to -3f, 7.2f to -3f, -8f to 2f, 8f to 2f, -4.5f to -6f, 4.5f to -6f)
+    val fielderParts = remember { mutableListOf<List<CubeNode>>() }
     val bat = remember(engine, gold) { CubeNode(engine, size = Size(.16f, 1.35f, .18f), materialInstance = gold) }
     val camera = rememberCameraNode(engine) {
         position = Position(0f, 18f, 25f)
@@ -487,8 +489,8 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
         bat.position = Position(-.08f, 1.03f, 3.15f)
         add(bat)
         val bowlerParts = player(.55f, -3.2f, red)
-        listOf(-7.2f to -3f, 7.2f to -3f, -8f to 2f, 8f to 2f, -4.5f to -6f, 4.5f to -6f)
-            .forEachIndexed { i, p -> player(p.first, p.second, if (i % 2 == 0) gold else blue) }
+        fielderParts.clear()
+        fielderSpots.forEachIndexed { i, p -> fielderParts.add(player(p.first, p.second, if (i % 2 == 0) gold else blue)) }
         add(ball)
     }
     LaunchedEffect(ballProgress, deliveryProgress, swingProgress) {
@@ -506,6 +508,15 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
         bowlerParts[1].rotation = Rotation(x = 42f * delivery, z = -10f * delivery)
         bowlerParts[2].rotation = Rotation(x = -24f * delivery)
         bowlerParts[3].rotation = Rotation(x = 30f * delivery)
+        // Fielders take short steps and raise both arms into a catching pose as the ball travels.
+        val runCycle = sin((ballProgress * 6.0 + 0.4)).toFloat()
+        fielderParts.forEachIndexed { index, parts ->
+            val reach = (ballProgress * (1.15f + (index % 3) * 0.08f)).coerceIn(0f, 1f)
+            parts[0].rotation = Rotation(x = -52f * reach, z = 14f * reach)
+            parts[1].rotation = Rotation(x = -52f * reach, z = -14f * reach)
+            parts[2].rotation = Rotation(x = 18f * runCycle)
+            parts[3].rotation = Rotation(x = -18f * runCycle)
+        }
         ball.position = when {
             deliveryProgress > 0f -> Position(0f, .32f, -5.2f + deliveryProgress * 7f)
             ballProgress > 0f -> Position(.25f + ballProgress * 1.4f, .32f + ballProgress * 1.8f, 1.8f - ballProgress * 9f)
