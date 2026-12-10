@@ -163,9 +163,9 @@ fun PlayingRoomScreen(playerName: String, format: String, mode: String = "battin
             Text(if (mode == "bowling") "BOT BATTER: ${bowler.uppercase()}" else "BOWLER: ${bowler.uppercase()}", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(5.dp))
-        NetGroundScene(playerName, bowler, fielders, pull, animatedBall, animatedField, deliveryOutcome, if (mode == "bowling") "DRIVE" else shot, animatedSwing, animatedDelivery,
-            onPull = { pull = it }, celebration = celebration,
-            modifier = Modifier.weight(1f).fillMaxWidth())
+        StadiumGroundScene(
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        )
         Spacer(Modifier.height(7.dp))
         Text(if (mode == "bowling") "BOWLING CONTROLS · BOT BATTING" else "SHOT CONTROL", color = netLime, fontSize = 11.sp, fontWeight = FontWeight.Black)
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -363,5 +363,204 @@ private fun NetGroundScene(
         }
         Text("हल्का नीचे खींचें = गत्ता पीछे", color = Color.White, fontSize = 8.sp,
             modifier = Modifier.align(Alignment.BottomStart).padding(7.dp).background(Color(0x99000000), RoundedCornerShape(5.dp)).padding(5.dp))
+    }
+}
+
+
+/**
+ * Stadium-only environment: a near-half cricket ground viewed from a low,
+ * broadcast-style angle. Player placement and gameplay are intentionally
+ * kept separate for the next development stage.
+ */
+@Composable
+private fun StadiumGroundScene(modifier: Modifier = Modifier) {
+    val crowdMotion = androidx.compose.animation.core.rememberInfiniteTransition(label = "crowdMotion")
+    val crowdWave by crowdMotion.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 2600,
+                easing = androidx.compose.animation.core.LinearEasing
+            )
+        ),
+        label = "spectatorWave"
+    )
+    val crowd = remember {
+        List(520) { i ->
+            val row = i / 65
+            val col = i % 65
+            Triple(col / 64f, row / 7f, ((i * 37) % 11) / 10f)
+        }
+    }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, Color(0xFF78918B), RoundedCornerShape(18.dp))
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            // Night-sky and floodlit stadium backdrop.
+            drawRect(Color(0xFF142A32))
+            drawRect(
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF253E48), Color(0xFF101E27))
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(0f, 0f),
+                size = androidx.compose.ui.geometry.Size(w, h * .43f)
+            )
+            // Curved grandstand tiers, wrapping around the visible far side.
+            val stand = Path().apply {
+                moveTo(-w * .08f, h * .04f)
+                cubicTo(w * .16f, -h * .06f, w * .84f, -h * .06f, w * 1.08f, h * .04f)
+                lineTo(w * 1.02f, h * .43f)
+                cubicTo(w * .78f, h * .30f, w * .22f, h * .30f, -w * .02f, h * .43f)
+                close()
+            }
+            drawPath(stand, Color(0xFF53616A))
+            for (tier in 0..4) {
+                val y = h * (.10f + tier * .065f)
+                drawArc(
+                    color = if (tier % 2 == 0) Color(0xFF7A8588) else Color(0xFF35474F),
+                    startAngle = 8f,
+                    sweepAngle = 164f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(-w * .10f, y - h * .13f),
+                    size = androidx.compose.ui.geometry.Size(w * 1.20f, h * .58f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = h * .018f)
+                )
+            }
+            // Hundreds of small spectators; subtle alternating brightness creates
+            // a gentle, non-distracting crowd shimmer.
+            crowd.forEachIndexed { i, dot ->
+                val x = w * (.035f + dot.first * .93f)
+                val y = h * (.055f + dot.second * .275f)
+                val pulse = ((crowdWave * 2.0f + dot.third + (i % 5) * .13f) % 1f)
+                val alpha = .48f + pulse * .42f
+                val color = when (i % 6) {
+                    0 -> Color(0xFFFFD166)
+                    1 -> Color(0xFFE7EEF0)
+                    2 -> Color(0xFF8BD3DD)
+                    3 -> Color(0xFFE58C8C)
+                    4 -> Color(0xFFB8E986)
+                    else -> Color(0xFFD4B5F5)
+                }
+                drawCircle(color.copy(alpha = alpha), radius = w * .0028f, center = androidx.compose.ui.geometry.Offset(x, y))
+                if (pulse > .78f) {
+                    drawLine(
+                        color.copy(alpha = .35f),
+                        androidx.compose.ui.geometry.Offset(x, y + h * .004f),
+                        androidx.compose.ui.geometry.Offset(x + (if (i % 2 == 0) 1 else -1) * w * .003f, y - h * .003f),
+                        strokeWidth = w * .0015f
+                    )
+                }
+            }
+            // Stadium roof rim and lighting towers.
+            drawArc(
+                Color(0xFFB7C4C1),
+                8f, 164f, false,
+                androidx.compose.ui.geometry.Offset(-w * .08f, -h * .16f),
+                androidx.compose.ui.geometry.Size(w * 1.16f, h * .62f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = h * .018f)
+            )
+            for (x in listOf(.08f, .92f)) {
+                drawLine(Color(0xFF9BAEAE), androidx.compose.ui.geometry.Offset(w * x, h * .08f), androidx.compose.ui.geometry.Offset(w * x, h * .34f), w * .008f)
+                drawRoundRect(Color(0xFFEAF5E4), androidx.compose.ui.geometry.Offset(w * (x - .035f), h * .065f), androidx.compose.ui.geometry.Size(w * .07f, h * .018f), androidx.compose.ui.geometry.CornerRadius(5f))
+                for (lamp in 0..4) {
+                    drawCircle(Color(0xFFFFF4C7).copy(alpha = .8f), w * .004f, androidx.compose.ui.geometry.Offset(w * (x - .026f + lamp * .013f), h * .074f))
+                }
+            }
+            // Far boundary wall and advertising boards.
+            drawRect(Color(0xFF263E36), androidx.compose.ui.geometry.Offset(0f, h * .34f), androidx.compose.ui.geometry.Size(w, h * .065f))
+            for (i in 0..9) {
+                val x = w * (i / 10f)
+                drawRoundRect(
+                    if (i % 2 == 0) Color(0xFFDAE5D8) else Color(0xFFB9D77A),
+                    androidx.compose.ui.geometry.Offset(x + w * .008f, h * .355f),
+                    androidx.compose.ui.geometry.Size(w * .085f, h * .027f),
+                    androidx.compose.ui.geometry.CornerRadius(3f)
+                )
+            }
+            // The playable portion: intentionally a little less than half of a
+            // full oval, with a clear curved boundary and broad green outfield.
+            val field = Path().apply {
+                moveTo(0f, h * .39f)
+                cubicTo(w * .20f, h * .34f, w * .80f, h * .34f, w, h * .39f)
+                lineTo(w, h)
+                lineTo(0f, h)
+                close()
+            }
+            drawPath(
+                field,
+                brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(Color(0xFF3D9852), Color(0xFF17663C), Color(0xFF104B32))
+                )
+            )
+            // Mowing stripes for a realistic maintained outfield.
+            for (i in 0..8) {
+                val y = h * (.43f + i * .07f)
+                drawLine(
+                    Color(0xFFB3E18A).copy(alpha = if (i % 2 == 0) .12f else .055f),
+                    androidx.compose.ui.geometry.Offset(0f, y),
+                    androidx.compose.ui.geometry.Offset(w, y + h * .018f),
+                    strokeWidth = h * .045f
+                )
+            }
+            // Boundary rope / painted arc.
+            drawArc(
+                Color(0xFFE8E9D2),
+                0f, 180f, false,
+                androidx.compose.ui.geometry.Offset(-w * .08f, h * .29f),
+                androidx.compose.ui.geometry.Size(w * 1.16f, h * 1.10f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = h * .009f)
+            )
+            drawArc(
+                Color(0xFFB8D99A).copy(alpha = .65f),
+                0f, 180f, false,
+                androidx.compose.ui.geometry.Offset(-w * .075f, h * .30f),
+                androidx.compose.ui.geometry.Size(w * 1.15f, h * 1.08f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = h * .003f)
+            )
+            // Central rectangular cricket strip, with crease markings and stumps.
+            val pitch = Path().apply {
+                moveTo(w * .455f, h * .48f)
+                lineTo(w * .545f, h * .48f)
+                lineTo(w * .625f, h * .94f)
+                lineTo(w * .375f, h * .94f)
+                close()
+            }
+            drawPath(pitch, Color(0xFFC8B58A))
+            drawLine(Color(0xFFE9D8B6), androidx.compose.ui.geometry.Offset(w * .455f, h * .49f), androidx.compose.ui.geometry.Offset(w * .375f, h * .93f), w * .003f)
+            drawLine(Color(0xFFE9D8B6), androidx.compose.ui.geometry.Offset(w * .545f, h * .49f), androidx.compose.ui.geometry.Offset(w * .625f, h * .93f), w * .003f)
+            for (lineY in listOf(.55f, .88f)) {
+                val half = if (lineY < .6f) .045f else .115f
+                drawLine(Color.White, androidx.compose.ui.geometry.Offset(w * (.5f - half), h * lineY), androidx.compose.ui.geometry.Offset(w * (.5f + half), h * lineY), w * .004f)
+            }
+            // Stumps at both ends of the strip.
+            for (y in listOf(.535f, .865f)) {
+                for (i in -1..1) {
+                    drawLine(Color(0xFFFFF0D1), androidx.compose.ui.geometry.Offset(w * (.5f + i * .009f), h * y), androidx.compose.ui.geometry.Offset(w * (.5f + i * .009f), h * (y - .035f)), w * .003f)
+                }
+            }
+            // Soft center circle and subtle field markings.
+            drawCircle(Color.White.copy(alpha = .12f), radius = w * .105f, center = androidx.compose.ui.geometry.Offset(w * .5f, h * .66f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = h * .003f))
+        }
+        Text(
+            "CRICKET STADIUM",
+            color = Color.White.copy(alpha = .85f),
+            fontWeight = FontWeight.Black,
+            fontSize = 9.sp,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)
+        )
+        Text(
+            "GREEN OUTFIELD  •  BOUNDARY  •  CENTRAL PITCH",
+            color = Color.White,
+            fontSize = 7.sp,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color(0x990B241C))
+                .padding(horizontal = 7.dp, vertical = 4.dp)
+        )
     }
 }
