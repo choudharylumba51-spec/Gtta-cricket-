@@ -489,7 +489,8 @@ private fun Cricket3DGroundScene(modifier: Modifier = Modifier, ballProgress: Fl
         add(ball)
     }
     LaunchedEffect(ballProgress, deliveryProgress, swingProgress) {
-        bat.rotation = Rotation(z = if (swingProgress > 0f) -70f * swingProgress else 0f)
+        val batAngle = if (swingProgress < 0.35f) 55f * (swingProgress / 0.35f) else 55f - 130f * ((swingProgress - 0.35f) / 0.65f)
+        bat.rotation = Rotation(z = batAngle)
         ball.position = when {
             deliveryProgress > 0f -> Position(0f, .32f, -5.2f + deliveryProgress * 7f)
             ballProgress > 0f -> Position(.25f + ballProgress * 1.4f, .32f + ballProgress * 1.8f, 1.8f - ballProgress * 9f)
