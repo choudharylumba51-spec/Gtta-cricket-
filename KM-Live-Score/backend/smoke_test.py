@@ -6,7 +6,7 @@ BASE = "https://km-cricket-sync.choudharylumba51.workers.dev"
 
 def call(path, method="GET", body=None, headers=None):
     data = None if body is None else json.dumps(body).encode()
-    request_headers = {"Content-Type": "application/json"}
+    request_headers = {"Content-Type": "application/json", "User-Agent": "KM-Cricket-Backend-Smoke-Test/1.0 (+https://github.com/choudharylumba51-spec/Gtta-cricket-)"}
     if headers:
         request_headers.update(headers)
     request = urllib.request.Request(BASE + path, data=data, headers=request_headers, method=method)
