@@ -10,47 +10,6 @@ jobs:
   api-check:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Check live room create, read and update
-        run: |
-          python - <<'PY'
-          import json
-          import urllib.error
-          import urllib.request
-
-          base = "https://km-cricket-sync.choudharylumba51.workers.dev"
-
-          def request(path, method="GET", body=None, headers=None):
-              data = None if body is None else json.dumps(body).encode()
-              h = {"Content-Type": "application/json"}
-              if headers:
-                  h.update(headers)
-              req = urllib.request.Request(base + path, data=data, headers=h, method=method)
-              try:
-                  with urllib.request.urlopen(req, timeout=20) as res:
-                      return res.status, json.loads(res.read().decode())
-              except urllib.error.HTTPError as e:
-                  return e.code, json.loads(e.read().decode())
-
-          status, health = request("/health")
-          assert status == 200 and health.get("ok") is True, (status, health)
-
-          initial = {"home":"KM XI","away":"TEST XI","runs":0,"wickets":0,"overs":"0.0"}
-          status, room = request("/api/rooms", "POST", {"state": initial})
-          assert status == 200 and len(room["code"]) == 6 and room.get("token"), (status, room)
-
-          code, token = room["code"], room["token"]
-          status, current = request("/api/rooms/" + code)
-          assert status == 200 and current["state"]["runs"] == 0, (status, current)
-
-          updated = {"home":"KM XI","away":"TEST XI","runs":4,"wickets":0,"overs":"0.1"}
-          status, result = request("/api/rooms/" + code, "PUT", {"state": updated}, {"X-Controller-Token": token})
-          assert status == 200 and result.get("ok") is True, (status, result)
-
-          status, current = request("/api/rooms/" + code)
-          assert status == 200 and current["state"]["runs"] == 4, (status, current)
-
-          status, denied = request("/api/rooms/" + code, "PUT", {"state": {"runs":99}}, {"X-Controller-Token": "wrong-token"})
-          assert status == 403, (status, denied)
-
-          print("PASS: health, room creation, display read, controller update, live state read, and token protection.")
-          PY
+        run: python KM-Live-Score/backend/smoke_test.py
