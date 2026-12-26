@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.kmcricket.display'
+    compileSdk 35
+    defaultConfig { applicationId 'com.kmcricket.display'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+}
