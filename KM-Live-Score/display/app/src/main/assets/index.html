@@ -1,1 +1,70 @@
-<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="theme-color" content="#07111f"><style>*{box-sizing:border-box}body{margin:0;background:#07111f;color:#fff;font-family:Arial;padding:22px}.panel{max-width:900px;margin:auto;background:#10243a;border:1px solid #28445e;border-radius:22px;padding:24px}h1{color:#72e0bd;margin:0 0 18px}.muted{color:#a9bed0}.score{font-size:clamp(50px,10vw,100px);font-weight:800}.teams{display:flex;justify-content:space-between;gap:12px}.team{font-size:24px;font-weight:bold}.details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.tile{background:#18334e;padding:16px;border-radius:14px}.code,input,button{font-size:18px;padding:13px;border-radius:10px;border:0}input{width:150px}button{background:#42d6ad;color:#05251d;font-weight:bold}#connect{margin:14px 0}.event{color:#ffda7a;font-size:25px;font-weight:bold;min-height:35px}</style></head><body><div class="panel"><h1>🏏 KM CRICKET LIVE</h1><div id="connect"><span class="muted">Controller pairing code</span><br><input id="code" maxlength="6" placeholder="6-digit code"><button onclick="connect()">CONNECT</button><p id="status" class="muted">Enter code from Controller app</p></div><div id="board" hidden><div class="teams"><div><div class="team" id="a">INDIA</div><div class="score" id="score">0/0</div><div id="overs">0.0 Overs</div></div><div style="text-align:right"><div class="team" id="b">PAKISTAN</div><div class="muted" id="format">T20</div></div></div><div class="event" id="event"></div><div class="details"><div class="tile"><b>BATTERS</b><p id="bat1">—</p><p id="bat2">—</p></div><div class="tile"><b>BOWLER</b><p id="bowler">—</p></div></div><p class="muted" id="ticker">Waiting for match updates…</p></div></div><script>const API='https://km-cricket-sync.choudharylumba51.workers.dev';let room='';async function connect(){room=document.getElementById('code').value.trim();if(!/^\\d{6}$/.test(room))return;try{let r=await fetch(API+'/api/rooms/'+room);if(!r.ok)throw Error();document.getElementById('connect').hidden=true;document.getElementById('board').hidden=false;poll()}catch(e){document.getElementById('status').textContent='Room not found or server not connected';}}async function poll(){if(!room)return;try{let r=await fetch(API+'/api/rooms/'+room);if(r.ok){let d=await r.json(),m=d.state||d;document.getElementById('a').textContent=m.teamA||'INDIA';document.getElementById('b').textContent=m.teamB||'PAKISTAN';document.getElementById('score').textContent=(m.runs||0)+'/'+(m.wickets||0);document.getElementById('overs').textContent=Math.floor((m.balls||0)/6)+'.'+((m.balls||0)%6)+' Overs';document.getElementById('format').textContent=m.format||'T20';document.getElementById('bat1').textContent=(m.batter1||'—')+' '+(m.batter1Runs??'');document.getElementById('bat2').textContent=(m.batter2||'—')+' '+(m.batter2Runs??'');document.getElementById('bowler').textContent=m.bowler||'—';document.getElementById('event').textContent=m.lastEvent||'';document.getElementById('ticker').textContent=m.ticker||'Live score';}}catch(e){}setTimeout(poll,1000)}</script></body></html>
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="theme-color" content="#07111f"><style>*{box-sizing:border-box}body{margin:0;background:#07111f;color:#fff;font-family:Arial;padding:22px}.panel{max-width:900px;margin:auto;background:#10243a;border:1px solid #28445e;border-radius:22px;padding:24px}h1{color:#72e0bd;margin:0 0 18px}.muted{color:#a9bed0}.score{font-size:clamp(50px,10vw,100px);font-weight:800}.teams{display:flex;justify-content:space-between;gap:12px}.team{font-size:24px;font-weight:bold}.details{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}.tile{background:#18334e;padding:16px;border-radius:14px}.code,input,button{font-size:18px;padding:13px;border-radius:10px;border:0}input{width:150px}button{background:#42d6ad;color:#05251d;font-weight:bold}#connect{margin:14px 0}.event{color:#ffda7a;font-size:25px;font-weight:bold;min-height:35px}</style></head><body><div class="panel"><h1>🏏 KM CRICKET LIVE</h1><div id="connect"><span class="muted">Controller pairing code</span><br><input id="code" maxlength="6" placeholder="6-digit code"><button id="connectBtn" type="button" onclick="connect()">CONNECT</button><p id="status" class="muted">Enter code from Controller app</p></div><div id="board" hidden><div class="teams"><div><div class="team" id="a">INDIA</div><div class="score" id="score">0/0</div><div id="overs">0.0 Overs</div></div><div style="text-align:right"><div class="team" id="b">PAKISTAN</div><div class="muted" id="format">T20</div></div></div><div class="event" id="event"></div><div class="details"><div class="tile"><b>BATTERS</b><p id="bat1">—</p><p id="bat2">—</p></div><div class="tile"><b>BOWLER</b><p id="bowler">—</p></div></div><p class="muted" id="ticker">Waiting for match updates…</p></div></div><script>
+const API='https://km-cricket-sync.choudharylumba51.workers.dev';
+let room='',polling=false;
+const el=id=>document.getElementById(id);
+async function connect(){
+  const code=el('code').value.trim();
+  const status=el('status');
+  const btn=el('connectBtn');
+  if(!/^\d{6}$/.test(code)){
+    status.textContent='कृपया 6 अंकों का सही कोड डालें।';
+    el('code').focus();
+    return;
+  }
+  btn.disabled=true;
+  btn.textContent='CONNECTING...';
+  status.textContent='सर्वर से कनेक्ट हो रहा है...';
+  try{
+    const response=await fetch(API+'/api/rooms/'+code,{method:'GET',cache:'no-store'});
+    if(!response.ok){
+      let message='यह कोड नहीं मिला। Controller में नया कोड बनाकर डालें।';
+      if(response.status>=500) message='सर्वर में समस्या है। थोड़ी देर बाद फिर कोशिश करें।';
+      throw new Error(message);
+    }
+    const data=await response.json();
+    if(!data || !data.state) throw new Error('इस कोड का मैच डेटा नहीं मिला।');
+    room=code;
+    el('connect').hidden=true;
+    el('board').hidden=false;
+    status.textContent='Connected';
+    render(data.state);
+    if(!polling){polling=true;poll();}
+  }catch(error){
+    status.textContent=error.message||'कनेक्शन नहीं हुआ। इंटरनेट जाँचकर दोबारा दबाएँ।';
+  }finally{
+    btn.disabled=false;
+    btn.textContent='CONNECT';
+  }
+}
+function render(m){
+  el('a').textContent=m.teamA||'INDIA';
+  el('b').textContent=m.teamB||'PAKISTAN';
+  el('score').textContent=(m.runs??0)+'/'+(m.wickets??0);
+  const balls=Number(m.balls||0);
+  el('overs').textContent=Math.floor(balls/6)+'.'+(balls%6)+' Overs';
+  el('format').textContent=m.format||'T20';
+  el('bat1').textContent=(m.batter1||'—')+' '+(m.batter1Runs??'');
+  el('bat2').textContent=(m.batter2||'—')+' '+(m.batter2Runs??'');
+  el('bowler').textContent=m.bowler||'—';
+  el('event').textContent=m.lastEvent||'';
+  el('ticker').textContent=m.ticker||'Live score';
+}
+async function poll(){
+  if(!room){polling=false;return;}
+  try{
+    const response=await fetch(API+'/api/rooms/'+room,{cache:'no-store'});
+    if(response.ok){
+      const data=await response.json();
+      if(data && data.state)render(data.state);
+      el('ticker').textContent=(data.state&&data.state.ticker)||'Live score • Connected';
+    }else{
+      el('ticker').textContent='सर्वर से संपर्क टूट गया है, फिर कोशिश कर रहे हैं...';
+    }
+  }catch(error){
+    el('ticker').textContent='इंटरनेट कनेक्शन जाँच रहे हैं...';
+  }
+  setTimeout(poll,1000);
+}
+el('code').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);});
+el('code').addEventListener('keydown',e=>{if(e.key==='Enter')connect();});
+</script></body></html>
