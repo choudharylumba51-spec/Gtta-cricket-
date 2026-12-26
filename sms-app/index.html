@@ -2,22 +2,35 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101014"><title>😐💔😵</title>
-<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#080d12"><meta name="description" content="Gatta Cricket">
+<title>Gatta Cricket</title><link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="shell">
-<aside class="rail"><div class="brand"><span class="mark">😐</span><div><b>😐💔😵</b><small>PRIVATE SMS</small></div></div><div class="nav active">◈ <span>Message console</span></div><div class="rail-bottom"><span class="dot"></span> Ready to compose</div></aside>
-<main>
-<header><div><p class="eyebrow">😐💔😵 / SMS</p><h1>Message console</h1></div><div class="secure">🔒 PRIVATE WORKSPACE</div></header>
-<section class="intro"><div><div class="eyebrow">FIXED MESSAGE</div><h2>😐💔😵</h2><p>Send only these three emojis.</p></div><div class="pulse"><i></i><i></i><i></i><i></i><i></i><small>READY</small></div></section>
-<div class="layout">
-<section class="panel"><div class="panel-head"><div><div class="eyebrow">01 / RECIPIENT</div><h3>New message</h3></div><span class="tag">SMS</span></div>
-<label for="phone">Recipient mobile number</label><input id="phone" type="tel" placeholder="+91 98765 43210" autocomplete="tel" inputmode="tel"><p class="hint">Enter the number with country code.</p>
-<div class="labelrow"><label>Message</label><span>FIXED · 3 EMOJIS</span></div><div class="emoji-message">😐💔😵</div>
-<label class="consent"><input type="checkbox" id="consent"><span>I confirm the recipient has agreed to receive this message.</span></label>
-<button id="send">Open SMS app <span>→</span></button><div id="status" class="status" aria-live="polite">Your messaging app will open with the message ready. Press Send in that app.</div>
+<main id="outer" class="outer">
+  <button id="crest" class="crest" aria-label="Gatta Cricket home"><span class="ball">●</span></button>
+  <div class="outer-kicker">THE GAME STARTS HERE</div>
+  <h1>GATTA <span>CRICKET</span></h1>
+  <p>Play bold. Stay sharp.</p>
+  <div class="pitch"><div class="stumps"></div><div class="crease"></div><div class="ball-mark"></div></div>
+  <div class="outer-foot">GATTA CRICKET · PRIVATE EDITION</div>
+  <span id="tapHint" class="tap-hint" aria-live="polite"></span>
+</main>
+<section id="vault" class="vault hidden" aria-label="Private dashboard">
+  <header class="top"><div class="brand"><span class="brand-mark">G</span><div><b>GATTA / PRIVATE</b><small>LOCAL CONTROL SPACE</small></div></div><button id="exit" class="exit">LOCK ↗</button></header>
+  <div class="hero"><div><div class="eyebrow">PRIVATE SESSION / 01</div><h2>CONTROL <span>ROOM</span></h2><p>Local tools · No remote access · No hidden network activity</p></div><div class="status"><i></i> SESSION ACTIVE</div></div>
+  <div class="grid">
+    <section class="panel"><div class="eyebrow">01 / MESSAGE CONSOLE</div><h3>Send fixed message</h3>
+      <label for="phone">Recipient mobile number</label><input id="phone" type="tel" placeholder="+91 98765 43210" autocomplete="tel" inputmode="tel">
+      <div class="label-line"><label>Message payload</label><small>FIXED CONTENT</small></div><div class="emoji">😐💔😵</div>
+      <label class="consent"><input type="checkbox" id="consent"> Recipient has agreed to receive this message.</label>
+      <button id="send" class="primary">OPEN SMS APP <span>→</span></button><p id="sendStatus" class="note" aria-live="polite">Your phone's messaging app opens for you to review and send.</p>
+    </section>
+    <section class="panel"><div class="eyebrow">02 / SYSTEM STATUS</div><h3>Local device panel</h3>
+      <div class="metric"><span>Interface</span><b>ONLINE</b></div><div class="metric"><span>Session</span><b>ON DEVICE</b></div><div class="metric"><span>Network scan</span><b>DISABLED</b></div><div class="metric"><span>Data storage</span><b>NOT CONNECTED</b></div>
+      <div class="warning"><b>Privacy note</b><p>This screen is a visual private dashboard. It does not hack devices, scan networks, hide your identity, or bypass security.</p></div>
+    </section>
+  </div>
+  <footer>GATTA CRICKET <span>PRIVATE INTERFACE · 😐💔😵</span></footer>
 </section>
-<section class="panel preview"><div class="eyebrow">02 / PREVIEW</div><h3>Recipient view</h3><div class="phone-frame"><div class="phone-top"><span>9:41</span><span>●●● ◖</span></div><div class="phone-title"><span class="avatar">😐</span><div><b>SMS</b><small>Message</small></div></div><div class="bubble">😐💔😵</div><small class="preview-note">MESSAGE CONTENT</small></div><div class="privacy"><b>Sender privacy</b><p>Normal SMS may show your mobile number to the recipient. This page cannot hide, spoof, or make the sender untraceable.</p></div></section>
-</div><footer>😐💔😵 <span>Fixed emoji message · Uses your phone's SMS app</span></footer>
-</main></div><script src="app.js"></script></body></html>
+<script src="app.js"></script>
+</body></html>
