@@ -21,6 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -55,6 +57,8 @@ private fun PrivateApp() {
     var message by remember { mutableStateOf("Possible cyber threat detected. Do not share OTP, UPI PIN, passwords or banking details. Contact your bank using its official number if you notice suspicious activity.") }
     var confirmed by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    val alertHistory = remember { mutableStateListOf<String>() }
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val pulse = rememberInfiniteTransition(label = "alert")
@@ -123,6 +127,12 @@ private fun PrivateApp() {
                             textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
                             modifier = Modifier.fillMaxWidth().background(Color(0xFF14251A), RoundedCornerShape(8.dp)).padding(12.dp)
                         )
+                        Text("QUICK VERIFIED TEMPLATES", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { title = "OTP / ACCOUNT SAFETY"; message = "Never share OTP, UPI PIN, CVV or passwords. Banks will never ask you to reveal these details. If you suspect fraud, contact your bank through its official app or website." }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) { Text("OTP SAFETY", fontSize = 9.sp) }
+                            OutlinedButton(onClick = { title = "SUSPICIOUS LINK ALERT"; message = "Do not open unexpected links or install unknown APK files. Verify the sender through an official channel before sharing information or making a payment." }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) { Text("LINK ALERT", fontSize = 9.sp) }
+                        }
+                        OutlinedButton(onClick = { title = "UPI PAYMENT SAFETY"; message = "Never enter your UPI PIN to receive money or approve an unknown collect request. Check recipient and amount before authorizing a payment." }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(7.dp)) { Text("UPI SAFETY TEMPLATE") }
                         Text("WARNING MESSAGE", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         BasicTextField(
                             value = message,
@@ -134,6 +144,7 @@ private fun PrivateApp() {
                             Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
                             Text("I confirm this is a genuine, verified safety warning.", color = muted, fontSize = 10.sp)
                         }
+                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(title + "\n\n" + message)); status = "Warning copied to clipboard." }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.outlinedButtonColors(contentColor = green)) { Text("COPY WARNING TEXT") }
                         Button(
                             onClick = {
                                 val number = phone.trim()
@@ -144,6 +155,8 @@ private fun PrivateApp() {
                                     else -> try {
                                         val body = "$title\n\n$message\n\nDo not share OTP, PIN or passwords."
                                         context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body))
+                                        alertHistory.add(0, number + " · " + title)
+                                        while (alertHistory.size > 5) alertHistory.removeAt(alertHistory.lastIndex)
                                         status = "SMS app opened. Review and tap Send."
                                     } catch (_: Exception) { status = "Could not open the SMS app." }
                                 }
@@ -165,6 +178,11 @@ private fun PrivateApp() {
                         ) { Text("OPEN CALL DIALER") }
                         Text("SMS and calls use your normal SIM. The recipient may see your phone number; the emoji is only an in-app label, not an SMS sender ID.", color = muted, fontSize = 10.sp)
                         Text(status, color = green, fontSize = 11.sp)
+                        if (alertHistory.isNotEmpty()) {
+                            Text("RECENT ALERTS · THIS SESSION", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            alertHistory.forEach { item -> Text("• " + item, color = muted, fontSize = 10.sp) }
+                            Text("Session history only; clears when the app process ends.", color = muted, fontSize = 9.sp)
+                        }
                     }
                 }
                 Spacer(Modifier.height(14.dp))
