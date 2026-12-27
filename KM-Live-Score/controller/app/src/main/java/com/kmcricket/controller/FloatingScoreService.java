@@ -20,7 +20,8 @@ public class FloatingScoreService extends Service {
   if(in==null){stopSelf();return START_NOT_STICKY;}
   api=in.getStringExtra("api");room=in.getStringExtra("room");token=in.getStringExtra("token");
   if(api==null||room==null||token==null){stopSelf();return START_NOT_STICKY;}
-  if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel("km_float","KM Floating Score",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);startForeground(7416,new Notification.Builder(this,"km_float").setContentTitle("KM Cricket Floating Controller").setContentText("Floating score buttons are active").setSmallIcon(android.R.drawable.ic_menu_edit).build());}
+  if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel("km_float","KM Floating Score",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);Notification notification=new Notification.Builder(this,"km_float").setContentTitle("KM Cricket Floating Controller").setContentText("Floating score buttons are active").setSmallIcon(android.R.drawable.ic_menu_edit).setOngoing(true).build();
+   if(Build.VERSION.SDK_INT>=34){startForeground(7416,notification,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);}else{startForeground(7416,notification);}}
   showPanel();return START_NOT_STICKY;
  }
  private GradientDrawable bg(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(18);d.setStroke(2,stroke);return d;}
@@ -43,7 +44,7 @@ public class FloatingScoreService extends Service {
   root=card;
   WindowManager.LayoutParams p=new WindowManager.LayoutParams(panelWidth,panelHeight,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
   p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;p.y=(int)(8*dm.density);
-  wm.addView(root,p);
+  try{wm.addView(root,p);}catch(Exception e){root=null;stopSelf();return;}
   head.setOnTouchListener(new View.OnTouchListener(){int sx,sy,wx,wy;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){sx=(int)e.getRawX();sy=(int)e.getRawY();wx=p.x;wy=p.y;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){p.x=wx+(int)e.getRawX()-sx;p.y=wy+(int)e.getRawY()-sy;wm.updateViewLayout(root,p);return true;}return e.getAction()==MotionEvent.ACTION_UP; }});
   close.setOnClickListener(v->stopSelf());
  }
