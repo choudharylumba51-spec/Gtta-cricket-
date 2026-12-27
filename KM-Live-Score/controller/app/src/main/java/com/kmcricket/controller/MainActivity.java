@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     if(Build.VERSION.SDK_INT>=23&&!Settings.canDrawOverlays(MainActivity.this)){
      overlayPending=true;
      Intent i=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()));
-     startActivityForResult(i,OVERLAY_REQUEST);
+     try{startActivityForResult(i,OVERLAY_REQUEST);}catch(Exception e){overlayPending=false;Toast.makeText(MainActivity.this,"Overlay permission screen नहीं खुली: "+e.getMessage(),Toast.LENGTH_LONG).show();}
     }else launchOverlay();
    });
   }
@@ -72,8 +72,12 @@ public class MainActivity extends Activity {
  private void launchOverlay(){
   Intent i=new Intent(this,FloatingScoreService.class);
   i.putExtra("api",overlayApi);i.putExtra("room",overlayRoom);i.putExtra("token",overlayToken);
-  if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
-  Toast.makeText(this,"Floating controller चालू है",Toast.LENGTH_SHORT).show();
+  try{
+   if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
+   Toast.makeText(this,"Floating controller शुरू हो रहा है",Toast.LENGTH_SHORT).show();
+  }catch(Exception e){
+   Toast.makeText(this,"Floating शुरू नहीं हुआ: "+e.getClass().getSimpleName()+" • "+e.getMessage(),Toast.LENGTH_LONG).show();
+  }
  }
  @Override public void onBackPressed(){super.onBackPressed();}
 }
