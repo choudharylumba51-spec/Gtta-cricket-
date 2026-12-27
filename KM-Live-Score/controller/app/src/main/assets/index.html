@@ -70,6 +70,7 @@ function endInningsIfNeeded(){
 function confirmBall(){
  if(match.matchComplete){el('resultStatus').textContent='मैच पूरा हो चुका है।';return;}
  if(!ballStarted){ballStarted=true;match.ballStarted=true;}
+ match.deliveries=(match.deliveries||0)+1;
  const wide=selectedExtras.includes('Wide'),nb=selectedExtras.includes('No Ball'),bye=selectedExtras.includes('Bye'),lb=selectedExtras.includes('Leg Bye');
  if(wide&&nb){el('resultStatus').textContent='एक गेंद पर Wide और No Ball साथ नहीं चुन सकते।';return;}
  if(bye&&lb){el('resultStatus').textContent='Bye और Leg Bye में से एक चुनें।';return;}
