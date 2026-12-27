@@ -30,7 +30,7 @@ public class FloatingScoreService extends Service {
   android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
   int panelWidth=dm.widthPixels-(int)(20*dm.density);
   int panelHeight=(int)(dm.heightPixels*0.47f);
-  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(12,10,12,10);card.setBackground(bg(0xe8102030,0xff42d6ad));
+  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(12,10,12,10);card.setBackground(bg(0xd9102030,0xff42d6ad));
   LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
   TextView title=label("🏏  KM CRICKET • FLOATING",17);head.addView(title,new LinearLayout.LayoutParams(0,48,1));
   TextView close=label("✕",22);close.setPadding(16,0,16,0);close.setBackground(bg(0xff7b2835,0xffffa0a0));head.addView(close,new LinearLayout.LayoutParams(-2,44));card.addView(head);
