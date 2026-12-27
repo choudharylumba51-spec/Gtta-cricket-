@@ -106,19 +106,21 @@ public class ScoreCaptureService extends Service {
       }
     }
     Matcher over=Pattern.compile("(?:OVERS?|OV)\\s*[:.]?\\s*(\\d{1,3})\\s*[.]\\s*([0-5])\\b").matcher(normalized);
-    if(!over.find()) over=Pattern.compile("\\b(\\d{1,3})\\s*[.]\\s*([0-5])\\s*(?:OVERS?|OV)\\b").matcher(normalized);
-    if(runs<0||!over.find())return;
-    int completedOvers=Integer.parseInt(over.group(1));
-    int ballsInOver=Integer.parseInt(over.group(2));
+    boolean overFound=over.find();
+    if(!overFound){over=Pattern.compile("\\b(\\d{1,3})\\s*[.]\\s*([0-5])\\s*(?:OVERS?|OV)\\b").matcher(normalized);overFound=over.find();}
+    if(runs<0||!overFound)return;
+    final int parsedRuns=runs, parsedWickets=wickets;
+    final int completedOvers=Integer.parseInt(over.group(1));
+    final int ballsInOver=Integer.parseInt(over.group(2));
     if(completedOvers>150)return;
     int legalBalls=completedOvers*6+ballsInOver;
-    if(runs==candidateRuns&&wickets==candidateWk&&legalBalls==candidateBalls)stableCount++;
-    else {candidateRuns=runs;candidateWk=wickets;candidateBalls=legalBalls;stableCount=1;}
+    if(parsedRuns==candidateRuns&&parsedWickets==candidateWk&&legalBalls==candidateBalls)stableCount++;
+    else {candidateRuns=parsedRuns;candidateWk=parsedWickets;candidateBalls=legalBalls;stableCount=1;}
     // Require the same score and over in two consecutive OCR scans before changing the live match.
     if(stableCount<2)return;
-    if(runs==lastRuns&&wickets==lastWk&&legalBalls==lastBalls)return;
-    lastRuns=runs;lastWk=wickets;lastBalls=legalBalls;
-    net.execute(()->updateState(runs,wickets,completedOvers,ballsInOver,legalBalls));
+    if(parsedRuns==lastRuns&&parsedWickets==lastWk&&legalBalls==lastBalls)return;
+    lastRuns=parsedRuns;lastWk=parsedWickets;lastBalls=legalBalls;
+    net.execute(()->updateState(parsedRuns,parsedWickets,completedOvers,ballsInOver,legalBalls));
   }
 
   private void updateState(int runs,int wickets,int completedOvers,int ballsInOver,int legalBalls) {
