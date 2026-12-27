@@ -39,7 +39,6 @@ public class FloatingScoreService extends Service {
   addRow(card,new String[]{"🏏 0","1 रन","2 रन"},new int[]{0,1,2},false);
   addRow(card,new String[]{"3 रन","4 रन","6 रन"},new int[]{3,4,6},false);
   addRow(card,new String[]{"✖  WICKET"},new int[]{-1},true);
-  View spacer=new View(this);card.addView(spacer,new LinearLayout.LayoutParams(-1,0,1));
   TextView hint=label("🌐 LIVE WEB SCORECARD • SCROLL / TOUCH",12);hint.setTextColor(0xffd1deea);card.addView(hint,new LinearLayout.LayoutParams(-1,28));
   LinearLayout browserBar=new LinearLayout(this);browserBar.setGravity(Gravity.CENTER_VERTICAL);browserBar.setPadding(2,3,2,3);
   TextView back=label("‹",22);browserBar.addView(back,new LinearLayout.LayoutParams(38,42));
