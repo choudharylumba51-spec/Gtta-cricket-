@@ -1,0 +1,74 @@
+package com.kmcricket.controller;
+
+import android.app.*;
+import android.content.*;
+import android.graphics.Color;
+import android.graphics.PixelFormat;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import org.json.*;
+import java.io.*;
+import java.net.*;
+
+public class FloatingScoreService extends Service {
+ private WindowManager wm; private View root; private String api,room,token; private TextView status; private boolean busy=false;
+ @Override public void onCreate(){super.onCreate();wm=(WindowManager)getSystemService(WINDOW_SERVICE);}
+ @Override public int onStartCommand(Intent in,int flags,int id){
+  if(in==null){stopSelf();return START_NOT_STICKY;}
+  api=in.getStringExtra("api");room=in.getStringExtra("room");token=in.getStringExtra("token");
+  if(api==null||room==null||token==null){stopSelf();return START_NOT_STICKY;}
+  if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel("km_float","KM Floating Score",NotificationManager.IMPORTANCE_LOW);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);startForeground(7416,new Notification.Builder(this,"km_float").setContentTitle("KM Cricket Floating Controller").setContentText("Floating score buttons are active").setSmallIcon(android.R.drawable.ic_menu_edit).build());}
+  showPanel();return START_NOT_STICKY;
+ }
+ private GradientDrawable bg(int color,int stroke){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(18);d.setStroke(2,stroke);return d;}
+ private TextView label(String text,int size){TextView v=new TextView(this);v.setText(text);v.setTextColor(Color.WHITE);v.setTextSize(size);v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);v.setGravity(Gravity.CENTER);return v;}
+ private void showPanel(){
+  if(root!=null)return;
+  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(9,7,9,8);card.setBackground(bg(0xdd0b1c2b,0xff4de0bc));
+  LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
+  TextView title=label("KM LIVE • MOVE",13);head.addView(title,new LinearLayout.LayoutParams(0,42,1));
+  TextView close=label("✕",18);close.setPadding(12,0,12,0);head.addView(close);card.addView(head);
+  status=label("Ready • choose runs",11);status.setTextColor(0xffaee9dc);card.addView(status,new LinearLayout.LayoutParams(-1,28));
+  addRow(card,new String[]{"0","1","2","3"},new int[]{0,1,2,3},false);
+  addRow(card,new String[]{"4","6","WICKET"},new int[]{4,6,-1},true);
+  root=card;
+  WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+  p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;p.y=150;
+  wm.addView(root,p);
+  head.setOnTouchListener(new View.OnTouchListener(){int sx,sy,wx,wy;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){sx=(int)e.getRawX();sy=(int)e.getRawY();wx=p.x;wy=p.y;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){p.x=wx+(int)e.getRawX()-sx;p.y=wy+(int)e.getRawY()-sy;wm.updateViewLayout(root,p);return true;}return e.getAction()==MotionEvent.ACTION_UP; }});
+  close.setOnClickListener(v->stopSelf());
+ }
+ private void addRow(LinearLayout card,String[] labels,int[] values,boolean danger){
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setPadding(0,3,0,3);
+  for(int i=0;i<labels.length;i++){final int val=values[i];TextView b=label(labels[i],14);b.setPadding(9,0,9,0);b.setBackground(bg(danger?0xdd79313a:0xdd14516a,danger?0xffff8c8c:0xff68d8bd));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,46,1);lp.setMargins(3,0,3,0);row.addView(b,lp);b.setOnClickListener(v->record(val));}
+  card.addView(row);
+ }
+ private void record(int value){
+  if(busy)return;busy=true;status.setText("Saving...");
+  new Thread(()->{String message="Saved";HttpURLConnection c=null;
+   try{
+    c=(HttpURLConnection)new URL(api+"/api/rooms/"+room).openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);
+    if(c.getResponseCode()!=200)throw new Exception("Room unavailable");
+    JSONObject root=new JSONObject(read(c.getInputStream()));JSONObject s=root.getJSONObject("state");c.disconnect();c=null;
+    int runs=s.optInt("runs",0),w=s.optInt("wickets",0),balls=s.optInt("balls",0),deliveries=s.optInt("deliveries",0);
+    int batterRuns=s.optInt("batter1Runs",0),batterBalls=s.optInt("batter1Balls",0),bowlRuns=s.optInt("bowlerRuns",0),bowlWk=s.optInt("bowlerWickets",0),bowlBalls=s.optInt("bowlerBalls",0);
+    boolean wicket=value<0;int add=wicket?0:value;
+    s.put("runs",runs+add);s.put("wickets",Math.min(10,w+(wicket?1:0)));s.put("deliveries",deliveries+1);s.put("balls",balls+1);
+    s.put("overNumber",(balls+1)/6+1);s.put("ballNumber",(balls+1)%6+1);s.put("overStarted",true);s.put("ballStarted",false);
+    if(!wicket){s.put("batter1Runs",batterRuns+add);s.put("batter1Balls",batterBalls+1);}else{s.put("bowlerWickets",bowlWk+1);s.put("wickets",Math.min(10,w+1));}
+    s.put("bowlerRuns",bowlRuns+add);s.put("bowlerBalls",bowlBalls+1);
+    JSONArray h=s.optJSONArray("history");if(h==null)h=new JSONArray();h.put(wicket?"W":String.valueOf(add));s.put("history",h);
+    String event=wicket?"WICKET":"FLOATING +"+add;s.put("lastEvent",event);s.put("ticker",event);s.put("commentary",wicket?"विकेट गिरा!":"फ्लोटिंग कंट्रोल से "+add+" रन जोड़े गए।");
+    JSONObject body=new JSONObject().put("state",s);
+    c=(HttpURLConnection)new URL(api+"/api/rooms/"+room).openConnection();c.setRequestMethod("PUT");c.setDoOutput(true);c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("X-Controller-Token",token);c.getOutputStream().write(body.toString().getBytes("UTF-8"));int code=c.getResponseCode();if(code<200||code>=300)throw new Exception("Sync failed");
+   }catch(Exception e){message="Failed • retry";}finally{if(c!=null)c.disconnect();}
+   final String m=message;new Handler(Looper.getMainLooper()).post(()->{busy=false;if(status!=null)status.setText(m);});
+  }).start();
+ }
+ private String read(InputStream in)throws Exception{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))>0)o.write(b,0,n);return o.toString("UTF-8");}
+ @Override public void onDestroy(){if(root!=null){wm.removeView(root);root=null;}super.onDestroy();}
+ @Override public android.os.IBinder onBind(Intent i){return null;}
+}
