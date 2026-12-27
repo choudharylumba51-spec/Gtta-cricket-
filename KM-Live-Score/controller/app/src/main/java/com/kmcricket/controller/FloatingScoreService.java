@@ -14,7 +14,7 @@ import java.io.*;
 import java.net.*;
 
 public class FloatingScoreService extends Service {
- private WindowManager wm; private View root; private String api,room,token; private TextView status; private boolean busy=false;
+ private WindowManager wm; private View root; private String api,room,token; private TextView status; private boolean busy=false; private WebView browser; private EditText address;
  @Override public void onCreate(){super.onCreate();wm=(WindowManager)getSystemService(WINDOW_SERVICE);}
  @Override public int onStartCommand(Intent in,int flags,int id){
   if(in==null){stopSelf();return START_NOT_STICKY;}
@@ -30,8 +30,8 @@ public class FloatingScoreService extends Service {
   if(root!=null)return;
   android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
   int panelWidth=dm.widthPixels-(int)(20*dm.density);
-  int panelHeight=(int)(dm.heightPixels*0.47f);
-  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(12,10,12,10);card.setBackground(bg(0xd9102030,0xff42d6ad));
+  int panelHeight=(int)(dm.heightPixels*0.94f);
+  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(8,6,8,6);card.setBackground(bg(0xd9102030,0xff42d6ad));
   LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
   TextView title=label("🏏  KM CRICKET • FLOATING",17);head.addView(title,new LinearLayout.LayoutParams(0,48,1));
   TextView close=label("✕",22);close.setPadding(16,0,16,0);close.setBackground(bg(0xff7b2835,0xffffa0a0));head.addView(close,new LinearLayout.LayoutParams(-2,44));card.addView(head);
@@ -40,7 +40,18 @@ public class FloatingScoreService extends Service {
   addRow(card,new String[]{"3 रन","4 रन","6 रन"},new int[]{3,4,6},false);
   addRow(card,new String[]{"✖  WICKET"},new int[]{-1},true);
   View spacer=new View(this);card.addView(spacer,new LinearLayout.LayoutParams(-1,0,1));
-  TextView hint=label("नीचे की आधी स्क्रीन में Scorecard खुला रहेगा",12);hint.setTextColor(0xffd1deea);card.addView(hint,new LinearLayout.LayoutParams(-1,34));
+  TextView hint=label("🌐 LIVE WEB SCORECARD • SCROLL / TOUCH",12);hint.setTextColor(0xffd1deea);card.addView(hint,new LinearLayout.LayoutParams(-1,28));
+  LinearLayout browserBar=new LinearLayout(this);browserBar.setGravity(Gravity.CENTER_VERTICAL);browserBar.setPadding(2,3,2,3);
+  TextView back=label("‹",22);browserBar.addView(back,new LinearLayout.LayoutParams(38,42));
+  TextView forward=label("›",22);browserBar.addView(forward,new LinearLayout.LayoutParams(38,42));
+  address=new EditText(this);address.setSingleLine(true);address.setTextSize(13);address.setTextColor(Color.WHITE);address.setHintTextColor(0xffb9c9d8);address.setHint("Search Google or enter URL");address.setPadding(8,2,8,2);address.setBackground(bg(0xff203b52,0xff54758d));browserBar.addView(address,new LinearLayout.LayoutParams(0,42,1));
+  TextView go=label("GO",13);go.setBackground(bg(0xff16745f,0xff7de5c8));browserBar.addView(go,new LinearLayout.LayoutParams(48,42));
+  TextView reload=label("⟳",20);browserBar.addView(reload,new LinearLayout.LayoutParams(38,42));card.addView(browserBar);
+  browser=new WebView(this);WebSettings ws=browser.getSettings();ws.setJavaScriptEnabled(true);ws.setDomStorageEnabled(true);ws.setSupportZoom(true);ws.setBuiltInZoomControls(true);ws.setDisplayZoomControls(false);browser.setBackgroundColor(Color.WHITE);browser.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView v,String url){if(address!=null)address.setText(url);}});
+  browser.setWebChromeClient(new WebChromeClient());browser.loadUrl("https://www.google.com");
+  LinearLayout.LayoutParams webLp=new LinearLayout.LayoutParams(-1,0,1);webLp.topMargin=4;card.addView(browser,webLp);
+  View.OnClickListener navigate=v->{String q=address.getText().toString().trim();if(q.isEmpty())return;if(!q.matches("(?i)^https?://.*")){if(q.matches("(?i)^[a-z0-9.-]+\\.[a-z]{2,}(/.*)?$"))q="https://"+q;else try{q="https://www.google.com/search?q="+java.net.URLEncoder.encode(q,"UTF-8");}catch(Exception ignored){}}browser.loadUrl(q);};
+  go.setOnClickListener(navigate);address.setOnEditorActionListener((v,a,event)->{navigate.onClick(go);return true;});back.setOnClickListener(v->{if(browser.canGoBack())browser.goBack();});forward.setOnClickListener(v->{if(browser.canGoForward())browser.goForward();});reload.setOnClickListener(v->browser.reload());
   root=card;
   WindowManager.LayoutParams p=new WindowManager.LayoutParams(panelWidth,panelHeight,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
   p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;p.y=(int)(8*dm.density);
@@ -76,6 +87,6 @@ public class FloatingScoreService extends Service {
   }).start();
  }
  private String read(InputStream in)throws Exception{ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))>0)o.write(b,0,n);return o.toString("UTF-8");}
- @Override public void onDestroy(){if(root!=null){wm.removeView(root);root=null;}super.onDestroy();}
+ @Override public void onDestroy(){if(root!=null){wm.removeView(root);root=null;}if(browser!=null){browser.stopLoading();browser.destroy();browser=null;}super.onDestroy();}
  @Override public android.os.IBinder onBind(Intent i){return null;}
 }
