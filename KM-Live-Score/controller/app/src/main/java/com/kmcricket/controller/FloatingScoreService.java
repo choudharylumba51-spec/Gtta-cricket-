@@ -27,23 +27,29 @@ public class FloatingScoreService extends Service {
  private TextView label(String text,int size){TextView v=new TextView(this);v.setText(text);v.setTextColor(Color.WHITE);v.setTextSize(size);v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);v.setGravity(Gravity.CENTER);return v;}
  private void showPanel(){
   if(root!=null)return;
-  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setPadding(9,7,9,8);card.setBackground(bg(0xdd0b1c2b,0xff4de0bc));
+  android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
+  int panelWidth=dm.widthPixels-(int)(20*dm.density);
+  int panelHeight=(int)(dm.heightPixels*0.47f);
+  LinearLayout card=new LinearLayout(this);card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(12,10,12,10);card.setBackground(bg(0xe8102030,0xff42d6ad));
   LinearLayout head=new LinearLayout(this);head.setGravity(Gravity.CENTER_VERTICAL);
-  TextView title=label("KM LIVE • MOVE",13);head.addView(title,new LinearLayout.LayoutParams(0,42,1));
-  TextView close=label("✕",18);close.setPadding(12,0,12,0);head.addView(close);card.addView(head);
-  status=label("Ready • choose runs",11);status.setTextColor(0xffaee9dc);card.addView(status,new LinearLayout.LayoutParams(-1,28));
-  addRow(card,new String[]{"0","1","2","3"},new int[]{0,1,2,3},false);
-  addRow(card,new String[]{"4","6","WICKET"},new int[]{4,6,-1},true);
+  TextView title=label("🏏  KM CRICKET • FLOATING",17);head.addView(title,new LinearLayout.LayoutParams(0,48,1));
+  TextView close=label("✕",22);close.setPadding(16,0,16,0);close.setBackground(bg(0xff7b2835,0xffffa0a0));head.addView(close,new LinearLayout.LayoutParams(-2,44));card.addView(head);
+  status=label("READY • रन चुनें",14);status.setTextColor(0xffaee9dc);card.addView(status,new LinearLayout.LayoutParams(-1,42));
+  addRow(card,new String[]{"🏏 0","1 रन","2 रन"},new int[]{0,1,2},false);
+  addRow(card,new String[]{"3 रन","4 रन","6 रन"},new int[]{3,4,6},false);
+  addRow(card,new String[]{"✖  WICKET"},new int[]{-1},true);
+  View spacer=new View(this);card.addView(spacer,new LinearLayout.LayoutParams(-1,0,1));
+  TextView hint=label("नीचे की आधी स्क्रीन में Scorecard खुला रहेगा",12);hint.setTextColor(0xffd1deea);card.addView(hint,new LinearLayout.LayoutParams(-1,34));
   root=card;
-  WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
-  p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;p.y=150;
+  WindowManager.LayoutParams p=new WindowManager.LayoutParams(panelWidth,panelHeight,Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
+  p.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;p.y=(int)(8*dm.density);
   wm.addView(root,p);
   head.setOnTouchListener(new View.OnTouchListener(){int sx,sy,wx,wy;public boolean onTouch(View v,MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){sx=(int)e.getRawX();sy=(int)e.getRawY();wx=p.x;wy=p.y;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){p.x=wx+(int)e.getRawX()-sx;p.y=wy+(int)e.getRawY()-sy;wm.updateViewLayout(root,p);return true;}return e.getAction()==MotionEvent.ACTION_UP; }});
   close.setOnClickListener(v->stopSelf());
  }
  private void addRow(LinearLayout card,String[] labels,int[] values,boolean danger){
-  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setPadding(0,3,0,3);
-  for(int i=0;i<labels.length;i++){final int val=values[i];TextView b=label(labels[i],14);b.setPadding(9,0,9,0);b.setBackground(bg(danger?0xdd79313a:0xdd14516a,danger?0xffff8c8c:0xff68d8bd));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,46,1);lp.setMargins(3,0,3,0);row.addView(b,lp);b.setOnClickListener(v->record(val));}
+  LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);row.setPadding(0,6,0,6);
+  for(int i=0;i<labels.length;i++){final int val=values[i];TextView b=label(labels[i],17);b.setPadding(8,0,8,0);b.setBackground(bg(danger?0xffa52d3c:0xff14516a,danger?0xffffb1b1:0xff68d8bd));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,60,1);lp.setMargins(4,0,4,0);row.addView(b,lp);b.setOnClickListener(v->record(val));}
   card.addView(row);
  }
  private void record(int value){
