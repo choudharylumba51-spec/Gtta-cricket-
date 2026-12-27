@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
   try{
    if(Build.VERSION.SDK_INT>=26)startForegroundService(i);else startService(i);
    Toast.makeText(this,"Floating controller शुरू हो रहा है",Toast.LENGTH_SHORT).show();
+   moveTaskToBack(true);
   }catch(Exception e){
    Toast.makeText(this,"Floating शुरू नहीं हुआ: "+e.getClass().getSimpleName()+" • "+e.getMessage(),Toast.LENGTH_LONG).show();
   }
