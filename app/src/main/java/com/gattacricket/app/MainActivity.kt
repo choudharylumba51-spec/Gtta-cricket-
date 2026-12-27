@@ -51,7 +51,9 @@ private fun PrivateApp() {
     var unlocked by remember { mutableStateOf(false) }
     var scanning by remember { mutableStateOf(false) }
     var phone by remember { mutableStateOf("") }
-    var consent by remember { mutableStateOf(false) }
+    var title by remember { mutableStateOf("CYBER SECURITY WARNING") }
+    var message by remember { mutableStateOf("Possible cyber threat detected. Do not share OTP, UPI PIN, passwords or banking details. Contact your bank using its official number if you notice suspicious activity.") }
+    var confirmed by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -65,7 +67,7 @@ private fun PrivateApp() {
                 Spacer(Modifier.width(9.dp))
                 Text("GATTA", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
                 Spacer(Modifier.weight(1f))
-                Text("PRIVATE", color = green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("PRIVATE SECURITY", color = green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(18.dp))
             if (!unlocked) {
@@ -79,12 +81,12 @@ private fun PrivateApp() {
                             .border(2.dp, green, CircleShape)
                             .clickable(enabled = !scanning) {
                                 scanning = true
-                                scope.launch { delay(2600); unlocked = true; scanning = false }
+                                scope.launch { delay(1800); unlocked = true; scanning = false }
                             },
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Filled.Lock, null, tint = green, modifier = Modifier.size(46.dp))
+                            Icon(Icons.Filled.Lock, contentDescription = null, tint = green, modifier = Modifier.size(46.dp))
                             Text(if (scanning) "SCANNING..." else "TOUCH SENSOR", color = green, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -97,45 +99,76 @@ private fun PrivateApp() {
                     Text("VISUAL SIMULATION ONLY", color = muted, fontSize = 9.sp)
                 }
             } else {
-                Text("PRIVATE MESSAGE CONSOLE", color = green, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                Text("LOCAL DEVICE · MANUAL SEND ONLY", color = muted, fontSize = 10.sp)
-                Spacer(Modifier.height(22.dp))
+                Text("CYBER EMERGENCY CONSOLE", color = green, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                Text("MANUAL ALERT · NO BACKGROUND SENDING", color = muted, fontSize = 10.sp)
+                Spacer(Modifier.height(18.dp))
                 Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF0B1A11))) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("OUTGOING SMS", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Text("SENDER DISPLAY", color = muted, fontSize = 10.sp)
+                        Text("😐💔😵  |  PRIVATE SECURITY ALERT", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("Recipient mobile number", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         BasicTextField(
                             value = phone,
-                            onValueChange = { phone = it },
+                            onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' }.take(16) },
                             singleLine = true,
                             textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
                             modifier = Modifier.fillMaxWidth().background(Color(0xFF14251A), RoundedCornerShape(8.dp)).padding(14.dp),
-                            decorationBox = { inner -> if (phone.isBlank()) Text("Recipient phone number", color = muted); inner() }
+                            decorationBox = { inner -> if (phone.isBlank()) Text("+91 mobile number", color = muted); inner() }
                         )
-                        Text("FIXED MESSAGE", color = muted, fontSize = 10.sp)
-                        Text("😐💔😵", color = Color.White, fontSize = 32.sp, modifier = Modifier.fillMaxWidth().background(Color(0xFF14251A), RoundedCornerShape(8.dp)).padding(14.dp))
+                        Text("ALERT TITLE", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        BasicTextField(
+                            value = title,
+                            onValueChange = { title = it.take(80) },
+                            singleLine = true,
+                            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                            modifier = Modifier.fillMaxWidth().background(Color(0xFF14251A), RoundedCornerShape(8.dp)).padding(12.dp)
+                        )
+                        Text("WARNING MESSAGE", color = green, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        BasicTextField(
+                            value = message,
+                            onValueChange = { message = it.take(700) },
+                            textStyle = TextStyle(color = Color.White, fontSize = 14.sp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp).background(Color(0xFF14251A), RoundedCornerShape(8.dp)).padding(12.dp)
+                        )
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = consent, onCheckedChange = { consent = it })
-                            Text("Recipient has agreed to receive this SMS", color = muted, fontSize = 10.sp)
+                            Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
+                            Text("I confirm this is a genuine, verified safety warning.", color = muted, fontSize = 10.sp)
                         }
                         Button(
                             onClick = {
-                                val number = phone.trim().replace(" ", "")
-                                if (number.length < 9) status = "Enter a valid phone number"
-                                else if (!consent) status = "Confirm recipient consent first"
-                                else try {
-                                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", "😐💔😵"))
-                                    status = "SMS app opened — review and tap Send"
-                                } catch (_: Exception) { status = "SMS app could not be opened" }
+                                val number = phone.trim()
+                                when {
+                                    number.length < 10 -> status = "Enter a valid mobile number."
+                                    title.isBlank() || message.isBlank() -> status = "Enter the alert title and message."
+                                    !confirmed -> status = "Confirm the warning is verified."
+                                    else -> try {
+                                        val body = "$title\n\n$message\n\nDo not share OTP, PIN or passwords."
+                                        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", body))
+                                        status = "SMS app opened. Review and tap Send."
+                                    } catch (_: Exception) { status = "Could not open the SMS app." }
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = green)
-                        ) { Text("OPEN SMS APP", color = Color.Black, fontWeight = FontWeight.Black) }
-                        Text("SMS is not sent automatically. Review it and send manually.", color = muted, fontSize = 10.sp)
+                        ) { Text("PREPARE WARNING SMS", color = Color.Black, fontWeight = FontWeight.Black) }
+                        OutlinedButton(
+                            onClick = {
+                                val number = phone.trim()
+                                if (number.length < 10) status = "Enter a valid mobile number."
+                                else try {
+                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+                                    status = "Phone dialer opened. You choose whether to call."
+                                } catch (_: Exception) { status = "Could not open phone dialer." }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = green)
+                        ) { Text("OPEN CALL DIALER") }
+                        Text("SMS and calls use your normal SIM. The recipient may see your phone number; the emoji is only an in-app label, not an SMS sender ID.", color = muted, fontSize = 10.sp)
+                        Text(status, color = green, fontSize = 11.sp)
                     }
                 }
-                Spacer(Modifier.height(18.dp))
-                Text("⚠ SOMETHING WRONG, PLEASE CHECK", color = Color(0xFFFF4545).copy(alpha = blink), fontSize = 12.sp, fontWeight = FontWeight.Black)
-                Text(status, color = green, fontSize = 11.sp)
+                Spacer(Modifier.height(14.dp))
+                Text("⚠ Verify the threat before issuing an alert.", color = Color(0xFFFF4545).copy(alpha = blink), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
