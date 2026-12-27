@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -53,6 +54,7 @@ private fun PrivateApp() {
     var consent by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val pulse = rememberInfiniteTransition(label = "alert")
     val blink by pulse.animateFloat(0.25f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "blink")
 
@@ -121,7 +123,7 @@ private fun PrivateApp() {
                                 if (number.length < 9) status = "Enter a valid phone number"
                                 else if (!consent) status = "Confirm recipient consent first"
                                 else try {
-                                    startSms(number)
+                                    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", "😐💔😵"))
                                     status = "SMS app opened — review and tap Send"
                                 } catch (_: Exception) { status = "SMS app could not be opened" }
                             },
@@ -137,10 +139,4 @@ private fun PrivateApp() {
             }
         }
     }
-}
-
-private fun startSms(number: String) {
-    // Open the user's SMS app; never send silently.
-    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:$number")).putExtra("sms_body", "😐💔😵")
-    // Activity context is supplied by the composable's host via LocalContext in the button callback.
 }
