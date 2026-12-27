@@ -12,21 +12,13 @@
 @media(max-width:560px){body{padding:1vh 2vw}.wrap{width:96vw;max-height:96vh}#board{height:94vh}.top{min-height:68px}.teamSide{padding:6px 8px}.metrics{grid-template-columns:1fr 1fr 1fr}.need{grid-column:1/-1;text-align:center;padding:5px}.ground{min-height:95px}.players{gap:3px;padding:4px}.player{padding:4px 2px;min-height:72px}}
 </style></head><body><div class="wrap"><div id="connect"><div class="connectbox"><h2>🏏 KM CRICKET LIVE</h2><p>Controller pairing code</p><input id="code" maxlength="6" inputmode="numeric" placeholder="6-digit code"><button id="connectBtn" onclick="connect()">CONNECT</button><p id="status">Enter code from Controller app</p></div></div>
 <div id="board" hidden><div id="wicketFlash"><strong>WICKET DOWN!</strong><span id="wicketText">BOWLED!</span></div><header class="top"><div class="teamSide"><div class="teamName" id="teamA">TEAM A</div><div><span class="bigScore" id="scoreA">0/0</span><span class="overs" id="oversA">0.0</span></div></div><div class="ballbox"><span class="ball"></span><span>BALL</span><span class="ball"></span></div><div class="teamSide right"><div class="teamName" id="teamB">TEAM B</div><div class="bigScore" id="scoreB">—</div><div class="target" id="target">TARGET: —</div></div></header>
-<div class="metrics"><div class="metric">CRR <strong id="crr">0.00</strong></div><div class="metric">RRR <strong id="rrr">—</strong></div><div class="metric">OVERS <strong id="oversText">0.0</strong></div><div class="metric need" id="need">NEED —</div></div><div class="recent"><span class="recentTitle">RECENT</span><span id="recentBalls">No balls yet</span></div><div class="voiceBar"><button id="voiceToggle" onclick="toggleVoice()">🔇 ENABLE HINDI COMMENTARY</button></div>
+<div class="metrics"><div class="metric">CRR <strong id="crr">0.00</strong></div><div class="metric">RRR <strong id="rrr">—</strong></div><div class="metric">OVERS <strong id="oversText">0.0</strong></div><div class="metric need" id="need">NEED —</div></div><div class="recent"><span class="recentTitle">RECENT</span><span id="recentBalls">No balls yet</span></div>
 <div class="ground"><div id="groundOverlay" class="groundOverlay"><h2 id="overlayTitle">MATCH BREAK</h2><p id="overlaySub" class="subname"></p><img id="overlayImg" hidden><p id="overlayScore"></p></div><div class="bounceLane" id="bounceLane"><span class="miniBat"></span><span class="bounceLabel"></span><span class="miniBat rightBat"></span><span class="bounceBall"></span></div><div class="stands"></div><div class="field"></div><div class="pitch"></div><div class="groundLabel">LIVE MATCH • STADIUM VIEW</div></div>
 <div class="players"><div class="player"><span class="role">BATTER 1</span><div class="pname" id="bat1">—</div><div class="pstats" id="bat1Runs">0 (0)</div><div class="substats">RUNS (BALLS)</div></div><div class="player"><span class="role">BATTER 2</span><div class="pname" id="bat2">—</div><div class="pstats" id="bat2Runs">0 (0)</div><div class="substats">RUNS (BALLS)</div></div><div class="player bowler"><span class="role">BOWLER</span><div class="pname" id="bowler">—</div><div class="pstats" id="bowlerFigures">0/0</div><div class="substats" id="bowlerOvers">0.0 OV • W/R</div></div></div><div class="footer" id="ticker">KM Cricket Live Scorecard</div></div></div>
-<script>const API='https://km-cricket-sync.choudharylumba51.workers.dev';let room='',polling=false,lastWickets=0,wicketTimer=null,audioCtx=null,voiceEnabled=false,lastSpokenKey='',speechReady=false;const el=id=>document.getElementById(id);
+<script>const API='https://km-cricket-sync.choudharylumba51.workers.dev';let room='',polling=false,lastWickets=0,wicketTimer=null,audioCtx=null;const el=id=>document.getElementById(id);
 
-function toggleVoice(){
- if(!('speechSynthesis' in window)){el('voiceToggle').textContent='VOICE NOT SUPPORTED';return;}
- voiceEnabled=!voiceEnabled;
- const b=el('voiceToggle');b.textContent=voiceEnabled?'🔊 HINDI COMMENTARY ON':'🔇 ENABLE HINDI COMMENTARY';b.classList.toggle('on',voiceEnabled);
- if(voiceEnabled){speakCommentary('हिंदी कमेंट्री चालू हो गई है।');}else{window.speechSynthesis.cancel();}
-}
-function speakCommentary(text){
- if(!voiceEnabled||!text||!('speechSynthesis' in window))return;
- try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang='hi-IN';u.rate=0.94;u.pitch=1.0;u.volume=1;const voices=window.speechSynthesis.getVoices();const hi=voices.find(v=>/^hi(-|_)?in$/i.test(v.lang))||voices.find(v=>/^hi/i.test(v.lang));if(hi)u.voice=hi;window.speechSynthesis.speak(u);}catch(e){}
-}
+
+
 function announceBall(m){
  const delivery=Number(m.deliveries||0),innings=Number(m.innings||1),comment=m.commentary||m.lastEvent||'';
  if(!delivery||!comment)return;
@@ -36,7 +28,6 @@ function announceBall(m){
  let line=comment;
  if(/WICKET|विकेट|आउट/i.test(String(m.lastEvent||'')+' '+comment))line='विकेट गिरा। '+line;
  line+=' स्कोर '+(m.battingTeam||m.teamA||'टीम')+' '+(m.runs||0)+' रन, '+(m.wickets||0)+' विकेट। ओवर '+ballsFmt(m.balls||0)+'।';
- speakCommentary(line);
 }
 function playWicketSound(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let now=audioCtx.currentTime;[0,0.13,0.28].forEach((delay,i)=>{let osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='sawtooth';osc.frequency.setValueAtTime(i===0?180:110,now+delay);osc.frequency.exponentialRampToValueAtTime(55,now+delay+.22);gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.35,now+delay+.02);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.24);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now+delay);osc.stop(now+delay+.25);});}catch(e){}}
 function showWicket(name){el('wicketText').textContent=name||'WICKET!';el('wicketFlash').classList.add('show');playWicketSound();if(wicketTimer)clearTimeout(wicketTimer);wicketTimer=setTimeout(()=>el('wicketFlash').classList.remove('show'),3200);}
