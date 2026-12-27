@@ -9,6 +9,7 @@ import android.media.projection.*;
 import android.os.*;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.*;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import org.json.*;
 import java.io.*;
 import java.net.*;
